@@ -1,0 +1,16 @@
+/* 本地化字体配置（无外部网络请求，优先匹配本地已安装字体并优雅降级至系统字体） */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: local("Inter"), local("Inter Regular"), local("Inter Medium"), local("Inter SemiBold"), local("Inter Bold");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500 700;
+  font-display: swap;
+  src: local("JetBrains Mono"), local("JetBrainsMono-Regular"), local("JetBrainsMono-Medium"), local("JetBrainsMono-Bold");
+}

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2FA.LOCAL — PHP 8.2 后端 API 完整接口文档</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <!-- SEO metadata (no visual impact): search engine, Open Graph and structured data descriptions -->
+    <meta name="description" content="REST API reference for the 2FA.LOCAL PHP 8.2 backend: generate TOTP, HOTP and Steam Guard codes, parse otpauth:// URIs, batch requests, SVG QR export, API key auth and secret storage.">
+    <meta name="keywords" content="2FA API, TOTP API, HOTP API, Steam Guard API, REST API documentation, PHP 8.2, two-factor authentication backend, otpauth, one-time password API, QR code SVG, API key authentication">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <link rel="canonical" href="https://2fa.sy6.net/api-docs.html">
+    <meta name="author" content="2FA.LOCAL">
+    <meta name="application-name" content="2FA.LOCAL">
+    <meta name="apple-mobile-web-app-title" content="2FA.LOCAL">
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="2FA.LOCAL">
+    <meta property="og:url" content="https://2fa.sy6.net/api-docs.html">
+    <meta property="og:image" content="https://2fa.sy6.net/favicon.svg">
+    <meta property="og:image:type" content="image/svg+xml">
+    <meta property="og:title" content="2FA.LOCAL — PHP 8.2 REST API Documentation (TOTP / HOTP / Steam Guard)">
+    <meta property="og:description" content="Complete REST API reference for the dependency-free PHP 8.2 two-factor authentication backend: endpoints, parameters, request examples, error codes and Nginx rewrite rules.">
+    <meta property="og:locale" content="zh_CN">
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://2fa.sy6.net/favicon.svg">
+    <meta name="twitter:title" content="2FA.LOCAL — PHP 8.2 REST API Documentation (TOTP / HOTP / Steam Guard)">
+    <meta name="twitter:description" content="Complete REST API reference for the dependency-free PHP 8.2 two-factor authentication backend: endpoints, parameters, request examples, error codes and Nginx rewrite rules.">
+    <!-- Structured data (JSON-LD) for search engines -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "2FA.LOCAL PHP 8.2 REST API Documentation",
+        "url": "https://2fa.sy6.net/api-docs.html",
+        "image": "https://2fa.sy6.net/favicon.svg",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https://2fa.sy6.net/api-docs.html"
+        },
+        "description": "Complete API reference for the 2FA.LOCAL PHP 8.2 backend: authentication and routing, health check, TOTP / HOTP / Steam Guard code generation, otpauth:// URI parsing, batch generation, SVG QR code export, persistent secret storage, error codes and Nginx rewrite configuration.",
+        "inLanguage": "zh-CN",
+        "articleSection": [
+            "Authentication and routing",
+            "Health check",
+            "OTP generation",
+            "Secret parsing",
+            "Batch generation",
+            "QR code export",
+            "Secret storage",
+            "Error codes and rewrite rules"
+        ],
+        "about": {
+            "@type": "WebAPI",
+            "name": "2FA.LOCAL API",
+            "documentation": "https://2fa.sy6.net/api-docs.html",
+            "description": "Dependency-free PHP 8.2 REST API for generating and managing two-factor authentication codes."
+        }
+    }
+    </script>
+    <link rel="stylesheet" href="./fonts.css">
+    <link rel="stylesheet" href="./tailwind.css">
+    <style>
+        button, [role="button"], a { cursor: pointer; }
+        pre { overflow-x: auto; white-space: pre; }
+        html { scroll-behavior: smooth; }
+        [id^="sec-"] { scroll-margin-top: 5rem; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <a href="./" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/20 shrink-0" title="返回 2FA 首页">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">2FA<span class="text-indigo-600 dark:text-indigo-400">.LOCAL</span> API 文档</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block mt-0.5">PHP 8.2 零依赖 REST API · 完整接口参数与调用示例</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <a href="./" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+                    <span>← 返回 2FA 工具</span>
+                </a>
+                <button id="theme-toggle-btn" type="button" aria-label="切换浅色/深色主题" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- 目录快速导航 -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">接口概览与快速跳转</h2>
+                <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">PHP 8.2 · 零依赖</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                后端由纯 PHP 8.2 编写，支持 <strong>TOTP</strong>（SHA-1 / SHA-256 / SHA-512，6~8 位）、<strong>Steam Guard</strong>（5 位令牌）、<strong>HOTP</strong> 计数器、Base32/Base64/Hex 自动识别、<code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">otpauth://</code> 解析、批量获取、纯 PHP SVG 二维码与服务端 JSON 存储。
+            </p>
+            <div class="flex flex-wrap gap-2 text-xs">
+                <a href="#sec-auth" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors">鉴权与路由</a>
+                <a href="#sec-health" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">GET /api/health</a>
+                <a href="#sec-generate" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">/api/otp/generate</a>
+                <a href="#sec-parse" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">/api/otp/parse</a>
+                <a href="#sec-batch" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">/api/otp/batch</a>
+                <a href="#sec-qr" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">/api/qr</a>
+                <a href="#sec-secrets" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-mono transition-colors">/api/secrets/*</a>
+                <a href="#sec-errors" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors">错误码与伪静态</a>
+            </div>
+        </section>
+
+        <!-- 1. 路由与鉴权 -->
+        <section id="sec-auth" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">一、路由格式与 API Key 鉴权</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="font-semibold text-slate-800 dark:text-slate-200">三种等价调用路径</div>
+                    <ul class="space-y-1 text-xs text-slate-600 dark:text-slate-400 list-disc list-inside">
+                        <li>Nginx 伪静态（推荐）：<code class="font-mono text-indigo-600 dark:text-indigo-400">https://域名/api/health</code></li>
+                        <li>无伪静态 PATH_INFO：<code class="font-mono">https://域名/index.php/api/health</code></li>
+                        <li>查询参数兼容模式：<code class="font-mono">https://域名/api.php?route=/api/health</code></li>
+                    </ul>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="font-semibold text-slate-800 dark:text-slate-200">API Key 鉴权（可在 <code class="font-mono">src/config.php</code> 开启）</div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">
+                        设置 <code class="font-mono">'api_key'</code> 后，所有 <code class="font-mono">/api/*</code> 接口均需携带以下任一请求头（支持跨域 CORS）：
+                    </p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono">X-API-Key: your-secret-token
+Authorization: Bearer your-secret-token</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. GET /api/health -->
+        <section id="sec-health" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white text-xs font-mono font-bold">GET</span>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">/api/health</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">服务健康检查与服务端时间/日期探活</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">说明与参数</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 bg-slate-50 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <p>无需传参。用于检测 PHP 8.2 服务是否正常、确认 PHP 版本、服务端毫秒时间戳及当前默认发行日期（<code class="font-mono">YYYY-MM-DD</code>）。</p>
+                        <p>若配置了 <code class="font-mono">api_key</code>，仍需携带鉴权请求头。</p>
+                    </div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono">curl -s https://你的域名/api/health \
+  -H "X-API-Key: your-secret-token"</pre>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">成功响应示例（HTTP 200）</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-emerald-300 text-xs font-mono">{
+  "ok": true,
+  "service": "2FA.LOCAL PHP API",
+  "phpVersion": "8.2.20",
+  "timestampMs": 1795619043120,
+  "date": "2026-11-25"
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. GET/POST /api/otp/generate -->
+        <section id="sec-generate" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-mono font-bold">POST / GET</span>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">/api/otp/generate</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">单条获取 2FA 验证码（支持 TOTP / Steam / HOTP / otpauth://）</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">完整请求参数（JSON Body 或 URL Query）</div>
+                    <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 bg-slate-50 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <li><code class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">secret</code> / <code class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">uri</code>（必填）：密钥字符串或完整 <code class="font-mono">otpauth://</code> 链接</li>
+                        <li><code class="font-mono font-semibold">type</code>：<code class="font-mono">totp</code>（默认）| <code class="font-mono">steam</code> | <code class="font-mono">hotp</code></li>
+                        <li><code class="font-mono font-semibold">encoding</code>：<code class="font-mono">auto</code>（默认）| <code class="font-mono">base32</code> | <code class="font-mono">base64</code> | <code class="font-mono">hex</code></li>
+                        <li><code class="font-mono font-semibold">algorithm</code>：<code class="font-mono">SHA-1</code>（默认）| <code class="font-mono">SHA-256</code> | <code class="font-mono">SHA-512</code></li>
+                        <li><code class="font-mono font-semibold">digits</code>：<code class="font-mono">6</code>（默认）| <code class="font-mono">7</code> | <code class="font-mono">8</code>（Steam 固定 5 位）</li>
+                        <li><code class="font-mono font-semibold">period</code>：刷新周期秒数，最小 <code class="font-mono">5</code>（默认 <code class="font-mono">30</code>）</li>
+                        <li><code class="font-mono font-semibold">counter</code>：HOTP 计数器整数（默认 <code class="font-mono">0</code>）</li>
+                        <li><code class="font-mono font-semibold">issuer</code>：发行方 / 平台名（默认当前日期 <code class="font-mono">YYYY-MM-DD</code>）</li>
+                        <li><code class="font-mono font-semibold">account</code>：账户名 / 邮箱（默认空）</li>
+                        <li><code class="font-mono font-semibold">timestampMs</code>：指定计算毫秒时间戳（可选，默认当前服务器时间）</li>
+                        <li><code class="font-mono font-semibold">autoSave</code>：<code class="font-mono">true</code> / <code class="font-mono">1</code> 时自动去重保存到服务端密钥库</li>
+                        <li><code class="font-mono font-semibold">label</code>：配合 <code class="font-mono">autoSave</code> 使用的自定义备注名</li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">POST（TOTP + 自动保存）与 GET（Steam）示例</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono"># 1) POST JSON
+curl -X POST https://你的域名/api/otp/generate \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-secret-token" \
+  -d '{"secret":"JBSWY3DPEHPK3PXP","type":"totp","digits":6,"autoSave":true,"label":"GitHub主号"}'
+
+# 2) GET 快速获取 Steam 令牌
+curl "https://你的域名/api/otp/generate?secret=cnOgv%2FKdpLoP6Nbh0GMkXkPXALQ%3D&type=steam" \
+  -H "X-API-Key: your-secret-token"</pre>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-emerald-300 text-xs font-mono">{
+  "ok": true,
+  "code": "482910",
+  "nextCode": "739204",
+  "remainingSeconds": 18,
+  "period": 30,
+  "step": 59853968,
+  "type": "totp",
+  "algorithm": "SHA-1",
+  "digits": 6,
+  "detectedEncoding": "base32",
+  "fingerprint": "48656c6c6f21deadbeef",
+  "issuer": "2026-11-25",
+  "account": "",
+  "otpauthUri": "otpauth://totp/2026-11-25:Account?secret=JBSWY3DPEHPK3PXP&issuer=2026-11-25",
+  "saved": {
+    "action": "added",
+    "id": "k_mj8x1a_9f2c",
+    "label": "GitHub主号"
+  }
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. POST /api/otp/parse -->
+        <section id="sec-parse" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-mono font-bold">POST</span>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">/api/otp/parse</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">解析 otpauth:// URI 或识别原始密钥编码与字节指纹</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">请求参数与示例</div>
+                    <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-950/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <li><code class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">input</code> / <code class="font-mono">uri</code> / <code class="font-mono">secret</code>（必填）：待解析文本</li>
+                        <li><code class="font-mono font-semibold">encoding</code> / <code class="font-mono font-semibold">type</code>（可选）：用于辅助识别原始密钥</li>
+                    </ul>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono">curl -X POST https://你的域名/api/otp/parse \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-secret-token" \
+  -d '{"input":"otpauth://totp/GitHub:user?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256&digits=8"}'</pre>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">响应示例（otpauth 与 raw 两种格式）</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-emerald-300 text-xs font-mono">// format = "otpauth"
+{
+  "ok": true,
+  "format": "otpauth",
+  "parsed": {
+    "type": "totp",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "issuer": "GitHub",
+    "account": "user",
+    "algorithm": "SHA-256",
+    "digits": 8,
+    "period": 30,
+    "counter": 0,
+    "encoding": "auto"
+  }
+}
+
+// 当传入纯密钥如 {"input":"JBSWY3DPEHPK3PXP"} 时：
+{
+  "ok": true,
+  "format": "raw",
+  "detectedEncoding": "base32",
+  "fingerprint": "48656c6c6f21deadbeef",
+  "byteLength": 10
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. POST /api/otp/batch -->
+        <section id="sec-batch" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-mono font-bold">POST</span>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">/api/otp/batch</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">批量获取 2FA 验证码（支持多行文本与对象数组）</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">请求参数与示例</div>
+                    <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-950/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <li><code class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">text</code>（与 <code class="font-mono">items</code> 二选一）：多行文本，支持 <code class="font-mono">备注|密钥</code>、<code class="font-mono">备注:密钥</code>、<code class="font-mono">备注\t密钥</code>（Excel 复制）与 <code class="font-mono">otpauth://</code></li>
+                        <li><code class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">items</code>：对象数组，每项字段同 <code class="font-mono">/api/otp/generate</code></li>
+                        <li><code class="font-mono font-semibold">autoSave</code>（可选）：<code class="font-mono">true</code> 时自动去重保存所有有效条目</li>
+                        <li><code class="font-mono font-semibold">timestampMs</code>（可选）：统一计算毫秒时间戳</li>
+                    </ul>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono">curl -X POST https://你的域名/api/otp/batch \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-secret-token" \
+  -d '{"text":"GitHub|JBSWY3DPEHPK3PXP\nSteam:cnOgv/KdpLoP6Nbh0GMkXkPXALQ=","autoSave":true}'</pre>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">成功响应示例</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-emerald-300 text-xs font-mono">{
+  "ok": true,
+  "count": 2,
+  "successCount": 2,
+  "items": [
+    {
+      "index": 0,
+      "label": "GitHub",
+      "ok": true,
+      "code": "482910",
+      "nextCode": "739204",
+      "remainingSeconds": 18,
+      "period": 30,
+      "type": "totp",
+      "algorithm": "SHA-1",
+      "digits": 6,
+      "detectedEncoding": "base32",
+      "fingerprint": "48656c6c6f21deadbeef"
+    },
+    {
+      "index": 1,
+      "label": "Steam",
+      "ok": true,
+      "code": "M7K2P",
+      "nextCode": "X9Q4V",
+      "remainingSeconds": 18,
+      "period": 30,
+      "type": "steam",
+      "algorithm": "SHA-1",
+      "digits": 5,
+      "detectedEncoding": "base64",
+      "fingerprint": "7273a0bff29da4ba0fe8d6e1d063245e43d700b4"
+    }
+  ]
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. GET/POST /api/qr -->
+        <section id="sec-qr" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white text-xs font-mono font-bold">GET / POST</span>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">/api/qr</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">导出标准 otpauth:// 链接与纯 PHP SVG 二维码</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">请求参数与示例</div>
+                    <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-950/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <li>基础密钥参数同 <code class="font-mono">/api/otp/generate</code>（<code class="font-mono">secret</code> / <code class="font-mono">uri</code>、<code class="font-mono">type</code>、<code class="font-mono">issuer</code>、<code class="font-mono">account</code> 等）</li>
+                        <li><code class="font-mono font-semibold">size</code>：二维码像素尺寸，范围 <code class="font-mono">100~600</code>（默认 <code class="font-mono">220</code>）</li>
+                        <li><code class="font-mono font-semibold">format</code>：<code class="font-mono">json</code>（默认，返回 JSON）或 <code class="font-mono">svg</code>（直接输出 <code class="font-mono">image/svg+xml</code>）</li>
+                    </ul>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono"># 直接获取 SVG 图片
+curl "https://你的域名/api/qr?secret=JBSWY3DPEHPK3PXP&account=alice@test.com&size=240&format=svg" \
+  -H "X-API-Key: your-secret-token" -o qrcode.svg
+
+# 获取 JSON（含 otpauthUri 与 svg 字符串）
+curl -X POST https://你的域名/api/qr \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-secret-token" \
+  -d '{"secret":"JBSWY3DPEHPK3PXP","issuer":"GitHub","account":"octocat"}'</pre>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">JSON 模式响应示例</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-emerald-300 text-xs font-mono">{
+  "ok": true,
+  "otpauthUri": "otpauth://totp/GitHub:octocat?secret=JBSWY3DPEHPK3PXP&issuer=GitHub",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"220\" height=\"220\" ...>...</svg>"
+}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. /api/secrets/* 完整增删改查 -->
+        <section id="sec-secrets" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-slate-900 dark:text-white">七、服务端密钥库管理（持久化至 <code class="font-mono text-sm">data/secrets.json</code>）</h2>
+                <span class="text-xs text-slate-500 dark:text-slate-400">默认掩码原始密钥，传 <code class="font-mono">?reveal=true</code> 可返回明文</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+                <!-- 1. GET /api/secrets -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-mono font-bold">GET</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">/api/secrets</code>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-400">参数：<code class="font-mono">q</code>（搜索备注/平台/账号/类型）、<code class="font-mono">includeCodes</code>（默认 <code class="font-mono">true</code>）、<code class="font-mono">reveal</code>（默认 <code class="font-mono">false</code>）。</p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono">curl "https://你的域名/api/secrets?q=GitHub" -H "X-API-Key: your-secret-token"</pre>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono">{
+  "ok": true,
+  "count": 1,
+  "items": [{
+    "id": "k_mj8x1a_9f2c",
+    "label": "GitHub",
+    "type": "totp",
+    "digits": 6,
+    "period": 30,
+    "maskedSecret": "JBSWY3••••P3PXP",
+    "code": "482910"
+  }]
+}</pre>
+                </div>
+
+                <!-- 2. POST /api/secrets -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-mono font-bold">POST</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">/api/secrets</code>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-400">保存或按字节指纹去重更新一条密钥（新增返回 <code class="font-mono">201</code>，更新返回 <code class="font-mono">200</code>）。</p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono">curl -X POST https://你的域名/api/secrets \
+  -H "Content-Type: application/json" -H "X-API-Key: your-secret-token" \
+  -d '{"label":"公司VPN","secret":"JBSWY3DPEHPK3PXP","type":"totp"}'</pre>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono">{ "ok": true, "action": "added", "item": { "id": "k_...", "label": "公司VPN", "code": "482910" } }</pre>
+                </div>
+
+                <!-- 3. GET /api/secrets/{id}/code -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-mono font-bold">GET</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">/api/secrets/{id}/code</code>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-400">按已保存条目 <code class="font-mono">id</code> 获取当前动态码、下期动态码与剩余秒数。</p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono">curl https://你的域名/api/secrets/k_mj8x1a_9f2c/code -H "X-API-Key: your-secret-token"</pre>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono">{ "ok": true, "id": "k_mj8x1a_9f2c", "label": "GitHub", "code": "482910", "nextCode": "739204", "remainingSeconds": 18, "period": 30 }</pre>
+                </div>
+
+                <!-- 4. PATCH /api/secrets/{id} & POST /next -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-[10px] font-mono font-bold">PATCH</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">/api/secrets/{id}</code>
+                        <span class="text-slate-400">/</span>
+                        <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-mono font-bold">POST</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">.../next</code>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-400"><code class="font-mono">PATCH</code> 可修改 <code class="font-mono">label</code>、<code class="font-mono">counter</code>、<code class="font-mono">issuer</code>、<code class="font-mono">account</code>；<code class="font-mono">POST .../next</code> 将 HOTP 计数器 <code class="font-mono">+1</code>。</p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono"># 修改备注
+curl -X PATCH https://你的域名/api/secrets/k_mj8x1a_9f2c \
+  -H "Content-Type: application/json" -H "X-API-Key: your-secret-token" \
+  -d '{"label":"GitHub 备用"}'
+
+# HOTP 计数器 +1
+curl -X POST https://你的域名/api/secrets/k_hotp_1/next -H "X-API-Key: your-secret-token"</pre>
+                </div>
+
+                <!-- 5. DELETE /api/secrets/{id} & 清空 -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-2 lg:col-span-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-mono font-bold">DELETE</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">/api/secrets/{id}</code>
+                        <span class="text-slate-400">与</span>
+                        <code class="font-mono font-bold text-slate-900 dark:text-white">DELETE /api/secrets?confirm=true</code>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-400">删除单条记录或清空全部密钥（清空全部必须携带 <code class="font-mono">?confirm=true</code> 防误操作）。</p>
+                    <pre class="p-2.5 rounded-xl bg-slate-900 text-slate-100 font-mono">curl -X DELETE https://你的域名/api/secrets/k_mj8x1a_9f2c -H "X-API-Key: your-secret-token"
+# 响应: {"ok":true,"deletedId":"k_mj8x1a_9f2c"}
+
+curl -X DELETE "https://你的域名/api/secrets?confirm=true" -H "X-API-Key: your-secret-token"
+# 响应: {"ok":true,"cleared":true}</pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. 错误响应与宝塔 Nginx 伪静态 -->
+        <section id="sec-errors" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">八、统一错误返回格式与宝塔 Nginx 伪静态</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">常见状态码与错误 JSON</div>
+                    <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-1 bg-slate-50 dark:bg-slate-950/70 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                        <li><code class="font-mono font-bold">400</code>：参数缺失、密钥格式错误或未传 <code class="font-mono">?confirm=true</code></li>
+                        <li><code class="font-mono font-bold">401</code>：启用了 <code class="font-mono">api_key</code> 但未提供或密钥错误</li>
+                        <li><code class="font-mono font-bold">404</code>：接口路径或密钥 <code class="font-mono">id</code> 不存在</li>
+                        <li><code class="font-mono font-bold">413</code>：请求体超过 <code class="font-mono">1MB</code> 上限</li>
+                    </ul>
+                    <pre class="p-3 rounded-2xl bg-slate-900 text-rose-300 text-xs font-mono">{ "ok": false, "error": "无法识别的密钥格式，请检查密钥是否完整或指定编码格式" }</pre>
+                </div>
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">宝塔面板（PHP 8.2 + Nginx）伪静态规则</div>
+                    <pre class="p-3.5 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono">location ~ ^/(src|data)/ {
+    deny all;
+    return 403;
+}
+
+location / {
+    try_files $uri $uri/ /index.php?$query_string;
+}</pre>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/60 dark:border-slate-800/60 mt-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+            <p>2FA.LOCAL · PHP 8.2 后端 API 文档</p>
+            <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+            <a href="./" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">← 返回在线获取验证码工具</a>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const THEME_KEY = '2fa_local_theme_v1';
+            try {
+                const saved = localStorage.getItem(THEME_KEY);
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.classList.toggle('dark', saved ? saved === 'dark' : prefersDark);
+            } catch (_) {}
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    const isDark = document.documentElement.classList.toggle('dark');
+                    try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

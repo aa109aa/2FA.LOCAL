@@ -1,0 +1,2379 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2FA.LOCAL — 现代化在线双重验证码获取工具</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <!-- SEO metadata (no visual impact): search engine, Open Graph and structured data descriptions -->
+    <meta name="description" content="Free online 2FA code generator: TOTP, HOTP and Steam Guard tokens. Scan otpauth:// QR codes, batch-manage accounts, decode Base32, Base64 or Hex secrets. 100% client-side, secrets never leave your device.">
+    <meta name="keywords" content="2FA, TOTP, HOTP, Steam Guard, two-factor authentication, authenticator, one-time password, otpauth, QR code scanner, verification code generator, base32, base64, hex, online 2FA tool">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <link rel="canonical" href="https://2fa.sy6.net/">
+    <meta name="author" content="2FA.LOCAL">
+    <meta name="application-name" content="2FA.LOCAL">
+    <meta name="apple-mobile-web-app-title" content="2FA.LOCAL">
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="2FA.LOCAL">
+    <meta property="og:url" content="https://2fa.sy6.net/">
+    <meta property="og:image" content="https://2fa.sy6.net/favicon.svg">
+    <meta property="og:image:type" content="image/svg+xml">
+    <meta property="og:title" content="2FA.LOCAL — Free Online 2FA Code Generator (TOTP / HOTP / Steam Guard)">
+    <meta property="og:description" content="Generate two-factor authentication codes in your browser: TOTP, HOTP and Steam Guard tokens, otpauth:// QR code scanning, batch mode and local account management. Secrets are computed 100% on your device.">
+    <meta property="og:locale" content="zh_CN">
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:image" content="https://2fa.sy6.net/favicon.svg">
+    <meta name="twitter:title" content="2FA.LOCAL — Free Online 2FA Code Generator (TOTP / HOTP / Steam Guard)">
+    <meta name="twitter:description" content="Generate two-factor authentication codes in your browser: TOTP, HOTP and Steam Guard tokens, otpauth:// QR code scanning, batch mode and local account management. Secrets are computed 100% on your device.">
+    <!-- Structured data (JSON-LD) for search engines -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "2FA.LOCAL",
+        "url": "https://2fa.sy6.net/",
+        "image": "https://2fa.sy6.net/favicon.svg",
+        "applicationCategory": "SecurityApplication",
+        "applicationSubCategory": "Two-factor authentication code generator",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript and the Web Crypto API",
+        "inLanguage": "zh-CN",
+        "description": "2FA.LOCAL is a free browser-based two-factor authentication code generator. It generates TOTP, HOTP and Steam Guard tokens, parses otpauth:// URIs and QR code images, decodes Base32, Base64 and Hex secrets, supports batch generation and stores saved accounts locally. All cryptographic operations run client-side with the Web Crypto API, so secrets never leave the user's device.",
+        "featureList": [
+            "Generate TOTP (RFC 6238) codes with SHA-1, SHA-256 or SHA-512 and 6, 7 or 8 digits",
+            "Generate HOTP (RFC 4226) codes with a manual counter",
+            "Generate 5-character Steam Guard tokens",
+            "Parse otpauth:// URIs and QR codes from uploaded, dragged or pasted images",
+            "Auto-detect Base32, Base64 and Hex secret encodings",
+            "Batch-generate 2FA codes for multiple accounts",
+            "Save and label accounts locally in the browser",
+            "Export otpauth:// URIs as QR codes",
+            "Light and dark themes"
+        ],
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        }
+    }
+    </script>
+    <!-- 本地化字体与样式（零外部网络请求） -->
+    <link rel="stylesheet" href="./fonts.css">
+    <link rel="stylesheet" href="./tailwind.css">
+    <!-- 本地化二维码生成库 -->
+    <script defer src="./qrcode.min.js"></script>
+    <style>
+        .progress-bar-smooth {
+            transition: width 0.2s linear, background-color 0.25s ease;
+        }
+        #qr-canvas-container img,
+        #qr-canvas-container canvas {
+            margin: 0 auto;
+            border-radius: 0.75rem;
+        }
+        /* 确保所有按钮与交互元素具备清晰点击指针 */
+        button, [role="button"], label[for] {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- ==================== 顶部导航栏 ==================== -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 flex items-center justify-between gap-2 sm:gap-3 flex-wrap sm:flex-nowrap">
+            <!-- 品牌 Logo -->
+            <div class="flex items-center gap-2.5">
+                <a href="./" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/20 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </a>
+
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">2FA<span class="text-indigo-600 dark:text-indigo-400">.LOCAL</span></h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block mt-0.5">极速 · 安全 · 全格式双重验证码</p>
+                </div>
+            </div>
+
+            <!-- 导航栏模式切换 Tab（单密钥 / 批量） -->
+            <nav class="order-3 sm:order-2 w-full sm:w-auto flex justify-center" aria-label="模式切换">
+                <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60">
+                    <button id="tab-single" type="button" class="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                        单密钥模式
+                    </button>
+                    <button id="tab-batch" type="button" class="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+                        批量模式
+                    </button>
+                </div>
+            </nav>
+
+            <!-- 安全徽章与主题切换 -->
+            <div class="order-2 sm:order-3 flex items-center gap-2 sm:gap-3">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span class="hidden md:inline">100% 本地计算 · 密钥绝不上传</span>
+                    <span class="md:hidden">纯本地计算</span>
+                </div>
+
+                <button id="theme-toggle-btn" type="button" aria-label="切换浅色/深色主题" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主内容区域 ==================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- ==================== 1. 单密钥模式面板 ==================== -->
+        <section id="panel-single" class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+            <div class="p-5 sm:p-8 space-y-6">
+
+                <!-- 2FA 类型快速切换 & 演示按钮 -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="2FA 类型选择">
+                        <button type="button" data-type="totp" class="type-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-500/20">
+                            TOTP 通用动态口令
+                        </button>
+                        <button type="button" data-type="steam" class="type-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700">
+                            Steam Guard
+                        </button>
+                        <button type="button" data-type="hotp" class="type-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700">
+                            HOTP 计数器
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs">
+                        <button id="btn-demo-totp" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 font-medium transition-colors">
+                            TOTP 演示
+                        </button>
+                        <button id="btn-demo-steam" type="button" class="px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 hover:bg-sky-100 dark:hover:bg-sky-900/50 font-medium transition-colors">
+                            Steam 演示
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 智能输入框区域 -->
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="secret-input" class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                            2FA 密钥或 otpauth:// 链接
+                        </label>
+                        <span id="detected-badge" class="text-xs font-medium text-slate-400 dark:text-slate-500">
+                            支持 Base32 / Base64 / Hex / URI
+                        </span>
+                    </div>
+
+                    <div class="relative">
+                        <input
+                            id="secret-input"
+                            type="text"
+                            autocomplete="off"
+                            spellcheck="false"
+                            placeholder="粘贴密钥、otpauth:// 链接，或拖拽 / Ctrl+V 粘贴二维码截图（解析成功自动保存）"
+                            class="w-full pl-4 pr-36 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm sm:text-base font-mono text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                        >
+                        <!-- 右侧快捷按钮：粘贴 / 清空 / 上传二维码 -->
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                            <button id="btn-paste-input" type="button" title="从剪贴板粘贴" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+                                粘贴
+                            </button>
+                            <button id="btn-clear-input" type="button" title="清空输入" class="hidden p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                            </button>
+                            <label for="qr-file-input" title="上传二维码图片识别" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                                </svg>
+                            </label>
+                            <input id="qr-file-input" type="file" accept="image/*" class="hidden">
+                        </div>
+                    </div>
+
+                    <!-- 错误提示条 -->
+                    <p id="input-error" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400 flex items-center gap-1.5 pt-1">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span id="input-error-text"></span>
+                    </p>
+                </div>
+
+                <!-- 核心验证码展示卡片 + 右侧高级参数设置（同级并排，默认展开） -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                    <!-- 左侧：核心验证码展示卡片 -->
+                    <div class="lg:col-span-6 rounded-2xl bg-slate-50/90 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 text-center flex flex-col justify-center space-y-4">
+                        <!-- 账号/类型元信息标签 -->
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <span id="meta-type-badge" class="px-2.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 font-semibold text-slate-700 dark:text-slate-300">TOTP · SHA-1 · 6位 · 30s</span>
+                            <span id="meta-account-badge" class="hidden px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium"></span>
+                        </div>
+
+                        <!-- 大号验证码展示（点击一键复制） -->
+                        <div class="flex flex-col items-center justify-center">
+                            <button id="code-display-btn" type="button" title="点击复制验证码" class="group inline-flex items-center justify-center px-5 py-2 rounded-2xl hover:bg-slate-200/60 dark:hover:bg-slate-800/70 active:scale-[0.98] transition-all focus:outline-none">
+                                <span id="otp-code" class="text-4xl sm:text-5xl font-mono font-bold tracking-[0.15em] text-slate-900 dark:text-white select-all">
+                                    ------
+                                </span>
+                            </button>
+                            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">点击上方验证码或下方按钮即可一键复制</p>
+                        </div>
+
+                        <!-- TOTP / Steam 倒计时进度条 -->
+                        <div id="totp-timer-area" class="w-full max-w-md mx-auto space-y-2 pt-1">
+                            <div class="flex items-center justify-between text-xs font-medium">
+                                <span class="text-slate-500 dark:text-slate-400">剩余有效时间</span>
+                                <span id="countdown-text" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">-- 秒</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                                <div id="countdown-bar" class="progress-bar-smooth h-full rounded-full bg-indigo-600 dark:bg-indigo-500" style="width: 100%;"></div>
+                            </div>
+                            <!-- 下一周期验证码预览 -->
+                            <div id="next-code-wrapper" class="hidden pt-2 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                <span>下一周期预览：</span>
+                                <button id="next-code-btn" type="button" title="点击复制下一周期验证码" class="font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                                    ------
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- HOTP 计数器控制区 -->
+                        <div id="hotp-control-area" class="hidden w-full max-w-md mx-auto pt-2 flex flex-wrap items-center justify-center gap-3">
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300">
+                                <span>当前计数器 (Counter)：</span>
+                                <span id="hotp-counter-display" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">0</span>
+                            </div>
+                            <button id="btn-hotp-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+                                <span>下一个验证码 (+1)</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- 主操作按钮组 -->
+                        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                            <button id="btn-copy-code" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-semibold shadow-sm shadow-indigo-500/20 transition-all">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                                <span>复制验证码</span>
+                            </button>
+
+                            <button id="btn-show-qr" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-sm font-medium transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                                </svg>
+                                <span>导出二维码</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：高级参数设置（同级并排，默认始终展开） -->
+                    <div class="lg:col-span-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-5 flex flex-col justify-between space-y-4">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
+                            <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span>高级参数设置</span>
+                        </div>
+
+                        <div id="advanced-panel" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1 content-start">
+                            <div>
+                                <label for="param-encoding" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">密钥编码格式</label>
+                                <select id="param-encoding" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                                    <option value="auto" selected>自动识别 (推荐)</option>
+                                    <option value="base32">Base32 (Google / 通用)</option>
+                                    <option value="base64">Base64 (Steam 常用)</option>
+                                    <option value="hex">Hex (十六进制)</option>
+                                </select>
+                            </div>
+
+                            <div id="field-algorithm">
+                                <label for="param-algorithm" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">哈希加密算法</label>
+                                <select id="param-algorithm" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                                    <option value="SHA-1" selected>SHA-1 (默认标准)</option>
+                                    <option value="SHA-256">SHA-256</option>
+                                    <option value="SHA-512">SHA-512</option>
+                                </select>
+                            </div>
+
+                            <div id="field-digits">
+                                <label for="param-digits" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">验证码位数</label>
+                                <select id="param-digits" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                                    <option value="6" selected>6 位 (默认)</option>
+                                    <option value="7">7 位</option>
+                                    <option value="8">8 位</option>
+                                </select>
+                            </div>
+
+                            <div id="field-period">
+                                <label for="param-period" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">刷新周期 (秒)</label>
+                                <input id="param-period" type="number" min="5" max="3600" value="30" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                            </div>
+
+                            <div id="field-counter" class="hidden">
+                                <label for="param-counter" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">计数器值 (Counter)</label>
+                                <input id="param-counter" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                            </div>
+
+                            <div>
+                                <label for="param-issuer" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">发行方 / 平台名 (可选)</label>
+                                <input id="param-issuer" type="text" placeholder="如 GitHub, Binance" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                            </div>
+
+                            <div>
+                                <label for="param-account" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">账户名 / 邮箱 (可选)</label>
+                                <input id="param-account" type="text" placeholder="如 user@example.com" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. 批量模式面板 ==================== -->
+        <section id="panel-batch" class="hidden bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+            <div class="p-5 sm:p-8 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">批量获取 2FA 验证码</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">每行一个密钥，支持纯密钥、<code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">备注:密钥</code>、<code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">备注|密钥</code> 或 <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1 rounded">otpauth://</code> 链接，有效条目将自动去重保存</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-batch-demo" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+                            填入批量示例
+                        </button>
+                        <button id="btn-batch-clear" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                            清空
+                        </button>
+                    </div>
+                </div>
+
+                <textarea
+                    id="batch-input"
+                    rows="5"
+                    spellcheck="false"
+                    placeholder="示例：&#10;GitHub 主账号:7J64V3P3E77J3LKNUGSZ5QANTLRLTKVL&#10;Binance|JBSWY3DPEHPK3PXP&#10;otpauth://totp/Steam:player1?secret=cnOgv/KdpLoP6Nbh0GMkXkPXALQ=&encoder=steam"
+                    class="w-full p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                ></textarea>
+
+                <!-- 批量模式统一倒计时条 -->
+                <div id="batch-timer-wrapper" class="hidden space-y-1.5">
+                    <div class="flex items-center justify-between text-xs font-medium">
+                        <span class="text-slate-500 dark:text-slate-400">标准 30 秒周期同步倒计时</span>
+                        <span id="batch-countdown-text" class="font-mono font-bold text-indigo-600 dark:text-indigo-400">-- 秒</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                        <div id="batch-countdown-bar" class="progress-bar-smooth h-full rounded-full bg-indigo-600 dark:bg-indigo-500" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- 批量结果列表（仅在输入变动时重建 DOM，定时刷新只更新文本与进度条） -->
+                <div id="batch-results" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 本地已保存密钥实时列表 ==================== -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+                        <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <span>本地已保存密钥</span>
+                        <span id="saved-count-badge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">0</span>
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">默认自动保存</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">所有解析成功的密钥均自动保存在本地浏览器 LocalStorage，实时更新动态码，绝不上传。</p>
+                </div>
+
+                <!-- 搜索框与二次确认清空按钮 -->
+                <div class="flex items-center gap-2">
+                    <div id="saved-search-wrapper" class="hidden relative flex-1 sm:w-48">
+                        <input id="saved-search-input" type="text" placeholder="搜索备注/平台..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                        <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <button id="btn-clear-saved" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200/70 dark:border-rose-900/50 transition-all">
+                        清空全部
+                    </button>
+                </div>
+            </div>
+
+            <!-- 已保存卡片网格（一行三列超紧凑布局，仅在增/删/改/搜索时重绘 DOM，定时刷新绝不重建） -->
+            <div id="saved-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+
+            <div id="saved-empty" class="py-6 text-center text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                暂无已保存的密钥。在上方输入有效密钥、扫描二维码或批量解析后，系统将自动保存在本地。
+            </div>
+        </section>
+
+        <!-- ==================== 4. 使用说明与支持格式速查 ==================== -->
+        <section class="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">支持格式速查与使用说明</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-200">支持的 2FA 标准与平台</h3>
+                    <ul class="space-y-1.5 list-disc list-inside">
+                        <li><strong class="text-slate-700 dark:text-slate-300">TOTP (RFC 6238)：</strong>Google、Microsoft、GitHub、Binance、OKX、Cloudflare、AWS 等主流平台。</li>
+                        <li><strong class="text-slate-700 dark:text-slate-300">Steam Guard：</strong>支持 5 位专属字母数字令牌，兼容 Base64 (<code class="font-mono text-xs">shared_secret</code>) 与 Base32。</li>
+                        <li><strong class="text-slate-700 dark:text-slate-300">HOTP (RFC 4226)：</strong>基于事件计数器的硬件/软件令牌，支持手动递增 Counter。</li>
+                        <li><strong class="text-slate-700 dark:text-slate-300">otpauth:// URI：</strong>粘贴标准链接或上传/拖拽/粘贴二维码截图，自动解析全部参数。</li>
+                    </ul>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="font-semibold text-slate-800 dark:text-slate-200">快捷技巧与隐私安全</h3>
+                    <ul class="space-y-1.5 list-disc list-inside">
+                        <li><strong class="text-slate-700 dark:text-slate-300">剪贴板与拖拽识图：</strong>截图 2FA 二维码后直接按 <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs border border-slate-200 dark:border-slate-700">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs border border-slate-200 dark:border-slate-700">⌘+V</kbd>，或直接将图片拖拽到页面即可本地解析。</li>
+                        <li><strong class="text-slate-700 dark:text-slate-300">URL Hash 直达：</strong>在网址后附加 <code class="font-mono text-xs">#您的密钥</code>（仅在本地浏览器解析，不发送到服务器）。</li>
+                        <li><strong class="text-slate-700 dark:text-slate-300">无感自动保存：</strong>解析有效密钥后自动按字节指纹去重保存，支持卡片内联修改备注，删除后防误重存。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="py-6 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/60 dark:border-slate-800/60 mt-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+            <p>2FA.LOCAL · 基于浏览器原生 Web Crypto API 构建 · 100% 离线可用 · 密钥绝不离开您的设备</p>
+            <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+            <a href="./api-docs.html" class="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                <span>API 接口文档</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </a>
+        </div>
+    </footer>
+
+    <!-- ==================== 全局拖拽二维码遮罩层（默认严格隐藏且不拦截点击） ==================== -->
+    <div id="drop-overlay" class="hidden fixed inset-0 z-50 bg-indigo-600/20 dark:bg-indigo-950/60 backdrop-blur-sm items-center justify-center p-6" style="display: none; pointer-events: none;">
+        <div class="bg-white dark:bg-slate-900 border-2 border-dashed border-indigo-500 rounded-3xl px-8 py-10 text-center shadow-2xl max-w-sm w-full space-y-2 pointer-events-none">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+            </div>
+            <p class="text-base font-bold text-slate-900 dark:text-white">松开鼠标即可识别二维码</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">纯浏览器本地解码，图片绝不上传</p>
+        </div>
+    </div>
+
+    <!-- ==================== 弹窗：导出二维码（默认严格隐藏且不拦截点击） ==================== -->
+    <div id="modal-qr" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" style="display: none; pointer-events: none;">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">导出 2FA 二维码</h3>
+                <button id="btn-close-qr" type="button" aria-label="关闭弹窗" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">使用 Google Authenticator、Microsoft Authenticator 等验证器 App 扫描即可导入。</p>
+            <div class="p-4 bg-white rounded-2xl border border-slate-200 flex items-center justify-center min-h-[230px]">
+                <div id="qr-canvas-container"></div>
+            </div>
+            <div class="space-y-1.5">
+                <label for="qr-uri-output" class="text-xs font-medium text-slate-500 dark:text-slate-400">标准 otpauth:// 链接</label>
+                <div class="flex gap-2">
+                    <input id="qr-uri-output" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-600 dark:text-slate-300 focus:outline-none">
+                    <button id="btn-copy-uri" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">
+                        复制
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 轻提示容器（严格不拦截点击） -->
+    <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- ==================== 核心 JavaScript 引擎 ==================== -->
+    <script>
+    (function () {
+        'use strict';
+
+        // =====================================================================
+        // 1. 纯本地 2FA 加密与编解码引擎 (Web Crypto API)
+        // =====================================================================
+        const CryptoEngine = {
+            BASE32_ALPHABET: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
+            STEAM_ALPHABET: '23456789BCDFGHJKMNPQRTVWXY',
+
+            /**
+             * 将 Uint8Array 转为十六进制字符串（用作跨编码格式的唯一去重指纹）
+             */
+            bytesToHex(bytes) {
+                let hex = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    hex += bytes[i].toString(16).padStart(2, '0');
+                }
+                return hex;
+            },
+
+            /**
+             * Base32 解码（自动忽略空格、连字符、大小写及填充符）
+             */
+            decodeBase32(input) {
+                const cleaned = input.replace(/[\s\-]/g, '').toUpperCase().replace(/=+$/, '');
+                if (!cleaned) throw new Error('密钥不能为空');
+
+                let bits = 0;
+                let value = 0;
+                const output = [];
+
+                for (let i = 0; i < cleaned.length; i++) {
+                    const idx = this.BASE32_ALPHABET.indexOf(cleaned[i]);
+                    if (idx === -1) {
+                        throw new Error(`包含无效的 Base32 字符 "${cleaned[i]}"`);
+                    }
+                    value = (value << 5) | idx;
+                    bits += 5;
+                    if (bits >= 8) {
+                        output.push((value >>> (bits - 8)) & 0xff);
+                        bits -= 8;
+                    }
+                }
+                if (output.length === 0) throw new Error('Base32 密钥长度过短');
+                return new Uint8Array(output);
+            },
+
+            /**
+             * Base32 编码（用于导出标准 otpauth:// URI）
+             */
+            encodeBase32(bytes) {
+                let bits = 0;
+                let value = 0;
+                let output = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    value = (value << 8) | bytes[i];
+                    bits += 8;
+                    while (bits >= 5) {
+                        output += this.BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+                        bits -= 5;
+                    }
+                }
+                if (bits > 0) {
+                    output += this.BASE32_ALPHABET[(value << (5 - bits)) & 31];
+                }
+                return output;
+            },
+
+            /**
+             * Base64 解码（兼容标准 Base64 与 URL-Safe Base64）
+             */
+            decodeBase64(input) {
+                let cleaned = input.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+                if (!cleaned) throw new Error('密钥不能为空');
+                while (cleaned.length % 4 !== 0) cleaned += '=';
+                try {
+                    const binary = atob(cleaned);
+                    const bytes = new Uint8Array(binary.length);
+                    for (let i = 0; i < binary.length; i++) {
+                        bytes[i] = binary.charCodeAt(i);
+                    }
+                    if (bytes.length === 0) throw new Error('Base64 密钥为空');
+                    return bytes;
+                } catch (e) {
+                    throw new Error('无效的 Base64 格式密钥');
+                }
+            },
+
+            /**
+             * Hex 十六进制解码
+             */
+            decodeHex(input) {
+                const cleaned = input.replace(/[\s\-]/g, '').replace(/^0x/i, '');
+                if (!cleaned || cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleaned)) {
+                    throw new Error('无效的十六进制 (Hex) 格式密钥');
+                }
+                const bytes = new Uint8Array(cleaned.length / 2);
+                for (let i = 0; i < cleaned.length; i += 2) {
+                    bytes[i / 2] = parseInt(cleaned.slice(i, i + 2), 16);
+                }
+                return bytes;
+            },
+
+            /**
+             * 智能识别并解码密钥字节数组
+             */
+            decodeSecret(secret, encoding, type) {
+                const raw = (secret || '').trim();
+                if (!raw) throw new Error('请输入 2FA 密钥');
+
+                if (encoding === 'base32') return { bytes: this.decodeBase32(raw), detectedEncoding: 'base32' };
+                if (encoding === 'base64') return { bytes: this.decodeBase64(raw), detectedEncoding: 'base64' };
+                if (encoding === 'hex') return { bytes: this.decodeHex(raw), detectedEncoding: 'hex' };
+
+                // 自动识别策略
+                const noSpace = raw.replace(/\s+/g, '');
+                const looksLikeSteamB64 = type === 'steam' && (/[+/a-z0189]/.test(noSpace) || (noSpace.endsWith('=') && noSpace.length % 4 === 0));
+
+                if (looksLikeSteamB64) {
+                    try {
+                        return { bytes: this.decodeBase64(noSpace), detectedEncoding: 'base64' };
+                    } catch (_) { /* 继续尝试其他格式 */ }
+                }
+
+                // 1. 优先尝试 Base32（最通用的 2FA 格式）
+                const b32Candidate = raw.replace(/[\s\-]/g, '').toUpperCase().replace(/=+$/, '');
+                if (b32Candidate.length >= 6 && /^[A-Z2-7]+$/.test(b32Candidate)) {
+                    return { bytes: this.decodeBase32(raw), detectedEncoding: 'base32' };
+                }
+
+                // 2. 尝试 Hex（纯十六进制且偶数长度 >= 16）
+                const hexCandidate = raw.replace(/[\s\-]/g, '').replace(/^0x/i, '');
+                if (hexCandidate.length >= 16 && hexCandidate.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(hexCandidate)) {
+                    return { bytes: this.decodeHex(raw), detectedEncoding: 'hex' };
+                }
+
+                // 3. 尝试 Base64
+                if (/^[A-Za-z0-9+/=_-]+$/.test(noSpace) && noSpace.length >= 8) {
+                    return { bytes: this.decodeBase64(noSpace), detectedEncoding: 'base64' };
+                }
+
+                throw new Error('无法识别的密钥格式，请检查密钥是否完整或在高级设置中指定编码');
+            },
+
+            /**
+             * 使用 Web Crypto API 计算 HMAC
+             */
+            async computeHMAC(keyBytes, counterNum, algorithm) {
+                if (!window.crypto || !window.crypto.subtle) {
+                    throw new Error('当前浏览器环境不支持 Web Crypto API（请使用现代浏览器或 HTTPS/localhost 访问）');
+                }
+                const buffer = new ArrayBuffer(8);
+                const view = new DataView(buffer);
+                const high = Math.floor(counterNum / 0x100000000);
+                const low = counterNum >>> 0;
+                view.setUint32(0, high, false);
+                view.setUint32(4, low, false);
+
+                const cryptoKey = await window.crypto.subtle.importKey(
+                    'raw',
+                    keyBytes,
+                    { name: 'HMAC', hash: { name: algorithm } },
+                    false,
+                    ['sign']
+                );
+                const sig = await window.crypto.subtle.sign('HMAC', cryptoKey, buffer);
+                return new Uint8Array(sig);
+            },
+
+            /**
+             * 生成动态验证码（支持 TOTP / Steam Guard / HOTP）
+             */
+            async generateCode({ secret, type = 'totp', encoding = 'auto', algorithm = 'SHA-1', digits = 6, period = 30, counter = 0, timestampMs = Date.now() }) {
+                const { bytes, detectedEncoding } = this.decodeSecret(secret, encoding, type);
+                const effectivePeriod = type === 'steam' ? 30 : Math.max(5, Number(period) || 30);
+                const effectiveAlgo = type === 'steam' ? 'SHA-1' : (algorithm || 'SHA-1');
+                const step = type === 'hotp'
+                    ? Math.max(0, Number(counter) || 0)
+                    : Math.floor(timestampMs / 1000 / effectivePeriod);
+
+                const hmac = await this.computeHMAC(bytes, step, effectiveAlgo);
+                const offset = hmac[hmac.length - 1] & 0x0f;
+                let codeInt =
+                    ((hmac[offset] & 0x7f) << 24) |
+                    ((hmac[offset + 1] & 0xff) << 16) |
+                    ((hmac[offset + 2] & 0xff) << 8) |
+                    (hmac[offset + 3] & 0xff);
+
+                let code = '';
+                if (type === 'steam') {
+                    for (let i = 0; i < 5; i++) {
+                        code += this.STEAM_ALPHABET[codeInt % this.STEAM_ALPHABET.length];
+                        codeInt = Math.floor(codeInt / this.STEAM_ALPHABET.length);
+                    }
+                } else {
+                    const numDigits = Math.min(8, Math.max(6, Number(digits) || 6));
+                    const mod = Math.pow(10, numDigits);
+                    code = String(codeInt % mod).padStart(numDigits, '0');
+                }
+
+                return {
+                    code,
+                    bytes,
+                    detectedEncoding,
+                    step
+                };
+            },
+
+            /**
+             * 解析标准 otpauth://totp/... 或 otpauth://hotp/... URI
+             */
+            parseOtpAuthURI(uriStr) {
+                try {
+                    const url = new URL(uriStr.trim());
+                    if (url.protocol.toLowerCase() !== 'otpauth:') return null;
+
+                    const hostType = url.hostname.toLowerCase();
+                    if (hostType !== 'totp' && hostType !== 'hotp') return null;
+
+                    const params = url.searchParams;
+                    const secret = (params.get('secret') || '').trim();
+                    if (!secret) return null;
+
+                    const rawLabel = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
+                    let issuer = (params.get('issuer') || '').trim();
+                    let account = rawLabel;
+
+                    if (rawLabel.includes(':')) {
+                        const parts = rawLabel.split(':');
+                        if (!issuer) issuer = parts[0].trim();
+                        account = parts.slice(1).join(':').trim();
+                    }
+
+                    const encoderParam = (params.get('encoder') || '').toLowerCase();
+                    const isSteam = encoderParam === 'steam' || issuer.toLowerCase() === 'steam';
+                    const type = isSteam ? 'steam' : hostType;
+
+                    const algoRaw = (params.get('algorithm') || 'SHA1').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    let algorithm = 'SHA-1';
+                    if (algoRaw === 'SHA256') algorithm = 'SHA-256';
+                    else if (algoRaw === 'SHA512') algorithm = 'SHA-512';
+
+                    const digits = isSteam ? 5 : Math.min(8, Math.max(6, parseInt(params.get('digits') || '6', 10) || 6));
+                    const period = Math.max(5, parseInt(params.get('period') || '30', 10) || 30);
+                    const counter = Math.max(0, parseInt(params.get('counter') || '0', 10) || 0);
+
+                    return {
+                        type,
+                        secret,
+                        issuer,
+                        account,
+                        algorithm,
+                        digits,
+                        period,
+                        counter,
+                        encoding: 'auto'
+                    };
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            /**
+             * 构建标准 otpauth:// URI（供导出二维码使用）
+             */
+            buildOtpAuthURI({ secretBytes, type, issuer, account, algorithm, digits, period, counter }) {
+                const base32Secret = this.encodeBase32(secretBytes);
+                const schemeType = type === 'hotp' ? 'hotp' : 'totp';
+                const cleanIssuer = (issuer || (type === 'steam' ? 'Steam' : '2FA.LOCAL')).trim();
+                const cleanAccount = (account || 'Account').trim();
+                const label = `${encodeURIComponent(cleanIssuer)}:${encodeURIComponent(cleanAccount)}`;
+
+                const params = new URLSearchParams();
+                params.set('secret', base32Secret);
+                if (cleanIssuer) params.set('issuer', cleanIssuer);
+
+                if (type === 'steam') {
+                    params.set('encoder', 'steam');
+                    params.set('digits', '5');
+                    params.set('period', '30');
+                } else {
+                    const algoParam = (algorithm || 'SHA-1').replace('-', '');
+                    if (algoParam !== 'SHA1') params.set('algorithm', algoParam);
+                    if (Number(digits) !== 6) params.set('digits', String(digits));
+                    if (schemeType === 'totp') {
+                        if (Number(period) !== 30) params.set('period', String(period));
+                    } else {
+                        params.set('counter', String(counter || 0));
+                    }
+                }
+
+                return `otpauth://${schemeType}/${label}?${params.toString()}`;
+            }
+        };
+
+        // =====================================================================
+        // 2. 本地存储管理器 (LocalStorage)
+        // =====================================================================
+        const STORAGE_KEY = '2fa_local_saved_secrets_v1';
+        const THEME_KEY = '2fa_local_theme_v1';
+
+        const StorageManager = {
+            loadSecrets() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            },
+
+            saveSecrets(list) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            },
+
+            /**
+             * 基于密钥字节指纹去重保存或同步更新参数
+             */
+            upsertSecret(item) {
+                const list = this.loadSecrets();
+                const normSecret = (item.secret || '').replace(/[\s\-]/g, '').toUpperCase();
+                const existingIdx = list.findIndex(x =>
+                    (item.fingerprint && x.fingerprint && x.fingerprint === item.fingerprint) ||
+                    ((x.secret || '').replace(/[\s\-]/g, '').toUpperCase() === normSecret)
+                );
+
+                if (existingIdx !== -1) {
+                    const existing = list[existingIdx];
+                    const nextLabel = item.preferNewLabel && item.label
+                        ? item.label
+                        : (existing.customLabel ? existing.label : (item.label || existing.label));
+
+                    const updated = {
+                        ...existing,
+                        ...item,
+                        id: existing.id,
+                        label: nextLabel,
+                        customLabel: existing.customLabel || Boolean(item.customLabel),
+                        createdAt: existing.createdAt || Date.now(),
+                        updatedAt: Date.now()
+                    };
+                    list[existingIdx] = updated;
+                    this.saveSecrets(list);
+                    return { list, action: 'updated', item: updated };
+                }
+
+                const created = {
+                    id: 'k_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    customLabel: Boolean(item.customLabel),
+                    ...item
+                };
+                list.unshift(created);
+                this.saveSecrets(list);
+                return { list, action: 'added', item: created };
+            },
+
+            updateLabel(id, newLabel) {
+                const list = this.loadSecrets();
+                const target = list.find(x => x.id === id);
+                if (target) {
+                    target.label = newLabel;
+                    target.customLabel = true;
+                    target.updatedAt = Date.now();
+                    this.saveSecrets(list);
+                }
+                return list;
+            },
+
+            updateCounter(id, newCounter) {
+                const list = this.loadSecrets();
+                const target = list.find(x => x.id === id);
+                if (target) {
+                    target.counter = newCounter;
+                    target.updatedAt = Date.now();
+                    this.saveSecrets(list);
+                }
+                return list;
+            },
+
+            removeSecret(id) {
+                const list = this.loadSecrets();
+                const removed = list.find(x => x.id === id) || null;
+                const nextList = list.filter(x => x.id !== id);
+                this.saveSecrets(nextList);
+                return { list: nextList, removed };
+            },
+
+            clearAll() {
+                this.saveSecrets([]);
+                return [];
+            }
+        };
+
+        // =====================================================================
+        // 3. 应用初始化入口（确保 DOM 完全就绪后再绑定事件，绝不中途报错）
+        // =====================================================================
+        function initApp() {
+            const $ = (id) => document.getElementById(id);
+            const on = (el, evt, handler) => {
+                if (el) el.addEventListener(evt, handler);
+            };
+            const getCurrentDateStr = () => {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            };
+
+            // 单一全局状态对象
+            const state = {
+                mode: 'single',         // 'single' | 'batch'
+                type: 'totp',           // 'totp' | 'steam' | 'hotp'
+                secret: '',
+                encoding: 'auto',
+                algorithm: 'SHA-1',
+                digits: 6,
+                period: 30,
+                counter: 0,
+                issuer: getCurrentDateStr(),
+                account: '',
+                currentCode: '',
+                nextCode: '',
+                lastSecretBytes: null,
+                lastFingerprint: '',
+                lastSingleStep: -1,
+
+                // 批量模式状态
+                batchEntries: [],
+                batchStepMap: {},
+                batchAutoSaveTimer: null,
+
+                // 自动保存与防误重存状态
+                singleAutoSaveTimer: null,
+                suppressedAutoSaveFingerprint: null,
+
+                // 已保存列表状态
+                savedStepMap: {},
+                searchQuery: '',
+                editingId: null,
+                clearConfirmPending: false,
+                clearConfirmTimer: null
+            };
+
+            // 所有 DOM 元素引用（严格与当前 HTML ID 一一对应）
+            const els = {
+                themeToggle: $('theme-toggle-btn'),
+                tabSingle: $('tab-single'),
+                tabBatch: $('tab-batch'),
+                panelSingle: $('panel-single'),
+                panelBatch: $('panel-batch'),
+
+                typePills: document.querySelectorAll('.type-pill'),
+                btnDemoTotp: $('btn-demo-totp'),
+                btnDemoSteam: $('btn-demo-steam'),
+
+                secretInput: $('secret-input'),
+                btnPasteInput: $('btn-paste-input'),
+                btnClearInput: $('btn-clear-input'),
+                qrFileInput: $('qr-file-input'),
+                detectedBadge: $('detected-badge'),
+                inputError: $('input-error'),
+                inputErrorText: $('input-error-text'),
+
+                metaTypeBadge: $('meta-type-badge'),
+                metaAccountBadge: $('meta-account-badge'),
+                codeDisplayBtn: $('code-display-btn'),
+                otpCode: $('otp-code'),
+
+                totpTimerArea: $('totp-timer-area'),
+                countdownText: $('countdown-text'),
+                countdownBar: $('countdown-bar'),
+                nextCodeWrapper: $('next-code-wrapper'),
+                nextCodeBtn: $('next-code-btn'),
+
+                hotpControlArea: $('hotp-control-area'),
+                hotpCounterDisplay: $('hotp-counter-display'),
+                btnHotpNext: $('btn-hotp-next'),
+
+                btnCopyCode: $('btn-copy-code'),
+                btnShowQr: $('btn-show-qr'),
+
+                advancedPanel: $('advanced-panel'),
+
+                paramEncoding: $('param-encoding'),
+                paramAlgorithm: $('param-algorithm'),
+                paramDigits: $('param-digits'),
+                paramPeriod: $('param-period'),
+                paramCounter: $('param-counter'),
+                paramIssuer: $('param-issuer'),
+                paramAccount: $('param-account'),
+                fieldAlgorithm: $('field-algorithm'),
+                fieldDigits: $('field-digits'),
+                fieldPeriod: $('field-period'),
+                fieldCounter: $('field-counter'),
+
+                batchInput: $('batch-input'),
+                btnBatchDemo: $('btn-batch-demo'),
+                btnBatchClear: $('btn-batch-clear'),
+                batchTimerWrapper: $('batch-timer-wrapper'),
+                batchCountdownText: $('batch-countdown-text'),
+                batchCountdownBar: $('batch-countdown-bar'),
+                batchResults: $('batch-results'),
+
+                savedCountBadge: $('saved-count-badge'),
+                savedSearchWrapper: $('saved-search-wrapper'),
+                savedSearchInput: $('saved-search-input'),
+                btnClearSaved: $('btn-clear-saved'),
+                savedList: $('saved-list'),
+                savedEmpty: $('saved-empty'),
+
+                dropOverlay: $('drop-overlay'),
+                modalQr: $('modal-qr'),
+                btnCloseQr: $('btn-close-qr'),
+                qrCanvasContainer: $('qr-canvas-container'),
+                qrUriOutput: $('qr-uri-output'),
+                btnCopyUri: $('btn-copy-uri'),
+                toastContainer: $('toast-container')
+            };
+
+            // =================================================================
+            // 4. 通用工具函数
+            // =================================================================
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatDisplayCode(code) {
+                if (!code) return '------';
+                if (code.length === 6) return `${code.slice(0, 3)} ${code.slice(3)}`;
+                if (code.length === 8) return `${code.slice(0, 4)} ${code.slice(4)}`;
+                return code;
+            }
+
+            function showToast(message, type = 'success') {
+                if (!els.toastContainer) return;
+                const colors = {
+                    success: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
+                    info: 'bg-indigo-600 text-white',
+                    error: 'bg-rose-600 text-white'
+                };
+                const toast = document.createElement('div');
+                toast.className = `px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg transition-all duration-200 opacity-0 translate-y-2 ${colors[type] || colors.success}`;
+                toast.textContent = message;
+                els.toastContainer.appendChild(toast);
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('opacity-0', 'translate-y-2');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 220);
+                }, 2200);
+            }
+
+            /**
+             * 兼容 iframe 沙箱环境的剪贴板复制函数
+             */
+            async function copyToClipboard(text, successMsg) {
+                if (!text) return;
+                const fallbackCopy = () => {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    let ok = false;
+                    try {
+                        ok = document.execCommand('copy');
+                    } catch (_) {
+                        ok = false;
+                    }
+                    document.body.removeChild(ta);
+                    return ok;
+                };
+
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                        await navigator.clipboard.writeText(text);
+                        showToast(successMsg || `已复制 ${text}`, 'success');
+                        return;
+                    }
+                } catch (_) {
+                    // iframe 权限拦截时自动降级
+                }
+
+                if (fallbackCopy()) {
+                    showToast(successMsg || `已复制 ${text}`, 'success');
+                } else {
+                    showToast('复制失败，请手动选中复制', 'error');
+                }
+            }
+
+            // 弹窗与拖拽遮罩安全显隐函数（严格控制 display 与 pointer-events）
+            function showOverlay(el, displayType = 'flex') {
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.style.display = displayType;
+                el.style.pointerEvents = 'auto';
+            }
+
+            function hideOverlay(el) {
+                if (!el) return;
+                el.classList.add('hidden');
+                el.style.display = 'none';
+                el.style.pointerEvents = 'none';
+            }
+
+            // =================================================================
+            // 5. 主题与模式切换
+            // =================================================================
+
+            function initTheme() {
+                try {
+                    const saved = localStorage.getItem(THEME_KEY);
+                    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    const isDark = saved ? saved === 'dark' : prefersDark;
+                    document.documentElement.classList.toggle('dark', isDark);
+                } catch (_) {
+                    document.documentElement.classList.remove('dark');
+                }
+            }
+
+            function switchMode(mode) {
+                state.mode = mode;
+                const isSingle = mode === 'single';
+
+                els.panelSingle.classList.toggle('hidden', !isSingle);
+                els.panelBatch.classList.toggle('hidden', isSingle);
+
+                if (isSingle) {
+                    els.tabSingle.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                    els.tabBatch.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                } else {
+                    els.tabBatch.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm';
+                    els.tabSingle.className = 'px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                    updateBatchLive(true);
+                }
+            }
+
+            function updateTypeUI() {
+                // 更新类型按钮高亮
+                els.typePills.forEach(btn => {
+                    const active = btn.dataset.type === state.type;
+                    btn.className = active
+                        ? 'type-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow-sm shadow-indigo-500/20'
+                        : 'type-pill px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700';
+                });
+
+                const isSteam = state.type === 'steam';
+                const isHotp = state.type === 'hotp';
+
+                // 切换倒计时区与 HOTP 控制区
+                els.totpTimerArea.classList.toggle('hidden', isHotp);
+                els.hotpControlArea.classList.toggle('hidden', !isHotp);
+
+                // 切换高级参数可用字段
+                els.fieldAlgorithm.classList.toggle('hidden', isSteam);
+                els.fieldDigits.classList.toggle('hidden', isSteam);
+                els.fieldPeriod.classList.toggle('hidden', isSteam || isHotp);
+                els.fieldCounter.classList.toggle('hidden', !isHotp);
+
+                // 同步高级参数输入框的值
+                els.paramEncoding.value = state.encoding;
+                els.paramAlgorithm.value = state.algorithm;
+                els.paramDigits.value = String(state.digits);
+                els.paramPeriod.value = String(state.period);
+                els.paramCounter.value = String(state.counter);
+                els.paramIssuer.value = state.issuer;
+                els.paramAccount.value = state.account;
+                els.hotpCounterDisplay.textContent = String(state.counter);
+
+                // 更新元信息徽章
+                if (isSteam) {
+                    els.metaTypeBadge.textContent = 'STEAM GUARD · 5位 · 30s';
+                } else if (isHotp) {
+                    els.metaTypeBadge.textContent = `HOTP · ${state.algorithm} · ${state.digits}位`;
+                } else {
+                    els.metaTypeBadge.textContent = `TOTP · ${state.algorithm} · ${state.digits}位 · ${state.period}s`;
+                }
+
+                const accountInfo = [state.issuer, state.account].filter(Boolean).join(' · ');
+                if (accountInfo) {
+                    els.metaAccountBadge.textContent = accountInfo;
+                    els.metaAccountBadge.classList.remove('hidden');
+                } else {
+                    els.metaAccountBadge.classList.add('hidden');
+                }
+            }
+
+            // =================================================================
+            // 6. 单密钥核心计算与自动保存
+            // =================================================================
+
+            function showInputError(msg) {
+                clearTimeout(state.singleAutoSaveTimer);
+                els.inputErrorText.textContent = msg;
+                els.inputError.classList.remove('hidden');
+                els.otpCode.textContent = '------';
+                els.nextCodeWrapper.classList.add('hidden');
+                state.currentCode = '';
+                state.nextCode = '';
+                state.lastSecretBytes = null;
+                state.lastFingerprint = '';
+            }
+
+            function scheduleSingleAutoSave(immediate = false) {
+                clearTimeout(state.singleAutoSaveTimer);
+                if (!state.secret || !state.lastSecretBytes || !state.lastFingerprint) return;
+                if (state.suppressedAutoSaveFingerprint === state.lastFingerprint) return;
+
+                const doSave = () => {
+                    if (!state.secret || !state.lastSecretBytes || !state.lastFingerprint) return;
+                    if (state.suppressedAutoSaveFingerprint === state.lastFingerprint) return;
+
+                    const cleanPrefix = state.secret.replace(/[\s\-]/g, '').slice(0, 6).toUpperCase();
+                    const autoLabel = [state.issuer, state.account].filter(Boolean).join(' · ')
+                        || (state.type === 'steam' ? `Steam · ${cleanPrefix}` : `密钥 · ${cleanPrefix}`);
+
+                    StorageManager.upsertSecret({
+                        label: autoLabel,
+                        preferNewLabel: Boolean(state.issuer || state.account),
+                        fingerprint: state.lastFingerprint,
+                        secret: state.secret,
+                        type: state.type,
+                        encoding: state.encoding,
+                        algorithm: state.algorithm,
+                        digits: state.digits,
+                        period: state.period,
+                        counter: state.counter,
+                        issuer: state.issuer,
+                        account: state.account
+                    });
+
+                    renderSavedListStructure();
+                };
+
+                if (immediate) {
+                    doSave();
+                } else {
+                    state.singleAutoSaveTimer = setTimeout(doSave, 400);
+                }
+            }
+
+            function handleSingleInputChange(rawValue, fromUser = true, immediateSave = false) {
+                const trimmed = (rawValue || '').trim();
+                els.btnClearInput.classList.toggle('hidden', trimmed.length === 0);
+
+                if (fromUser) {
+                    state.suppressedAutoSaveFingerprint = null;
+                }
+
+                if (!trimmed) {
+                    clearTimeout(state.singleAutoSaveTimer);
+                    state.secret = '';
+                    state.currentCode = '';
+                    state.nextCode = '';
+                    state.lastSecretBytes = null;
+                    state.lastFingerprint = '';
+                    state.lastSingleStep = -1;
+                    els.otpCode.textContent = '------';
+                    els.nextCodeWrapper.classList.add('hidden');
+                    els.inputError.classList.add('hidden');
+                    els.detectedBadge.textContent = '支持 Base32 / Base64 / Hex / URI';
+                    return;
+                }
+
+                // 自动解析 otpauth:// URI
+                if (trimmed.toLowerCase().startsWith('otpauth://')) {
+                    const parsed = CryptoEngine.parseOtpAuthURI(trimmed);
+                    if (parsed) {
+                        state.type = parsed.type;
+                        state.secret = parsed.secret;
+                        state.issuer = parsed.issuer || getCurrentDateStr();
+                        state.account = parsed.account;
+                        state.algorithm = parsed.algorithm;
+                        state.digits = parsed.digits;
+                        state.period = parsed.period;
+                        state.counter = parsed.counter;
+                        state.encoding = 'auto';
+
+                        els.secretInput.value = parsed.secret;
+                        updateTypeUI();
+                        if (fromUser) {
+                            showToast(`已自动解析 ${parsed.type.toUpperCase()} 链接`, 'info');
+                        }
+                        immediateSave = true;
+                    } else {
+                        showInputError('无法解析该 otpauth:// 链接，请检查格式是否完整');
+                        return;
+                    }
+                } else {
+                    state.secret = trimmed;
+                }
+
+                state.lastSingleStep = -1;
+                refreshSingleCode(true, { autoSave: true, immediateSave });
+            }
+
+            async function refreshSingleCode(force = false, { autoSave = false, immediateSave = false } = {}) {
+                if (!state.secret) return;
+
+                const now = Date.now();
+                const effectivePeriod = state.type === 'steam' ? 30 : Math.max(5, Number(state.period) || 30);
+                const currentStep = state.type === 'hotp'
+                    ? state.counter
+                    : Math.floor(now / 1000 / effectivePeriod);
+
+                if (!force && currentStep === state.lastSingleStep) return;
+                state.lastSingleStep = currentStep;
+
+                try {
+                    const res = await CryptoEngine.generateCode({
+                        secret: state.secret,
+                        type: state.type,
+                        encoding: state.encoding,
+                        algorithm: state.algorithm,
+                        digits: state.digits,
+                        period: effectivePeriod,
+                        counter: state.counter,
+                        timestampMs: now
+                    });
+
+                    state.currentCode = res.code;
+                    state.lastSecretBytes = res.bytes;
+                    state.lastFingerprint = CryptoEngine.bytesToHex(res.bytes);
+
+                    els.inputError.classList.add('hidden');
+                    els.otpCode.textContent = formatDisplayCode(res.code);
+                    els.detectedBadge.textContent = `当前编码：${res.detectedEncoding.toUpperCase()}`;
+
+                    if (autoSave) {
+                        scheduleSingleAutoSave(immediateSave);
+                    }
+
+                    if (state.type !== 'hotp') {
+                        const nextRes = await CryptoEngine.generateCode({
+                            secret: state.secret,
+                            type: state.type,
+                            encoding: state.encoding,
+                            algorithm: state.algorithm,
+                            digits: state.digits,
+                            period: effectivePeriod,
+                            timestampMs: now + effectivePeriod * 1000
+                        });
+                        state.nextCode = nextRes.code;
+                        els.nextCodeBtn.textContent = formatDisplayCode(nextRes.code);
+                        els.nextCodeWrapper.classList.remove('hidden');
+                    } else {
+                        state.nextCode = '';
+                        els.nextCodeWrapper.classList.add('hidden');
+                    }
+                } catch (err) {
+                    showInputError(err.message || '密钥格式无效，请检查或切换编码格式');
+                }
+            }
+
+            // =================================================================
+            // 7. 批量模式：DOM 仅在输入变动时构建，定时循环仅更新文本和进度条
+            // =================================================================
+
+            function parseBatchLines() {
+                const lines = els.batchInput.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                state.batchStepMap = {};
+
+                state.batchEntries = lines.map((line, idx) => {
+                    const id = `b_${idx}`;
+                    if (line.toLowerCase().startsWith('otpauth://')) {
+                        const parsed = CryptoEngine.parseOtpAuthURI(line);
+                        if (parsed) {
+                            const label = [parsed.issuer, parsed.account].filter(Boolean).join(' · ') || `账号 #${idx + 1}`;
+                            return { id, label, hasCustomLabel: true, ...parsed };
+                        }
+                        return { id, label: `第 ${idx + 1} 行`, error: '无效的 otpauth:// 链接' };
+                    }
+
+                    let label = `密钥 #${idx + 1}`;
+                    let hasCustomLabel = false;
+                    let secret = line;
+
+                    // 支持 备注|密钥、备注:密钥、备注：密钥 或 Excel 复制的制表符分隔 (备注\t密钥)
+                    const sepMatch = line.match(/^([^|：:\t]+)[|：:\t]+(.+)$/);
+                    if (sepMatch) {
+                        label = sepMatch[1].trim() || label;
+                        secret = sepMatch[2].trim();
+                        hasCustomLabel = true;
+                    }
+
+                    // 智能判断是否为 Steam Base64 密钥
+                    const looksSteam = /steam/i.test(label) || (/^[A-Za-z0-9+/]{27}=$/.test(secret) && /[+/a-z]/.test(secret));
+                    return {
+                        id,
+                        label,
+                        hasCustomLabel,
+                        secret,
+                        type: looksSteam ? 'steam' : 'totp',
+                        encoding: 'auto',
+                        algorithm: 'SHA-1',
+                        digits: looksSteam ? 5 : 6,
+                        period: 30,
+                        counter: 0,
+                        issuer: '',
+                        account: ''
+                    };
+                });
+
+                renderBatchStructure();
+                updateBatchLive(true, true);
+            }
+
+            function renderBatchStructure() {
+                els.batchTimerWrapper.classList.toggle('hidden', state.batchEntries.length === 0);
+
+                if (state.batchEntries.length === 0) {
+                    els.batchResults.innerHTML = '';
+                    return;
+                }
+
+                els.batchResults.innerHTML = state.batchEntries.map(entry => {
+                    if (entry.error) {
+                        return `
+                            <div data-batch-id="${entry.id}" class="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60">
+                                <div class="text-xs font-semibold text-rose-700 dark:text-rose-300 truncate">${escapeHtml(entry.label)}</div>
+                                <div class="text-xs text-rose-500 mt-1">${escapeHtml(entry.error)}</div>
+                            </div>
+                        `;
+                    }
+                    const badge = entry.type === 'steam' ? 'STEAM' : entry.type.toUpperCase();
+                    return `
+                        <div data-batch-id="${entry.id}" class="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 transition-colors overflow-hidden flex flex-col justify-between">
+                            <div class="p-4 flex items-center justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(entry.label)}</span>
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">${badge}</span>
+                                    </div>
+                                    <button type="button" data-batch-copy="${entry.id}" data-raw-code="" title="点击复制验证码" class="mt-1 text-left focus:outline-none">
+                                        <span data-batch-code="${entry.id}" class="text-2xl font-mono font-bold tracking-wider text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">------</span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    ${entry.type === 'hotp' ? '' : `<span data-batch-sec="${entry.id}" class="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400 w-7 text-right">--s</span>`}
+                                    <button type="button" data-batch-copy="${entry.id}" data-raw-code="" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors">
+                                        复制
+                                    </button>
+                                </div>
+                            </div>
+                            ${entry.type === 'hotp' ? '' : `
+                                <div class="w-full h-1 bg-slate-200/80 dark:bg-slate-800">
+                                    <div data-batch-bar="${entry.id}" class="progress-bar-smooth h-full bg-indigo-600 dark:bg-indigo-500" style="width: 100%;"></div>
+                                </div>
+                            `}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function updateBatchLive(force = false, triggerAutoSave = false) {
+                if (state.mode !== 'batch' || state.batchEntries.length === 0) return;
+
+                const now = Date.now();
+                const nowSec = now / 1000;
+                const validToSave = [];
+
+                for (const entry of state.batchEntries) {
+                    if (entry.error) continue;
+                    const period = entry.type === 'steam' ? 30 : Math.max(5, Number(entry.period) || 30);
+
+                    // 更新进度条与剩余秒数
+                    if (entry.type !== 'hotp') {
+                        const barEl = els.batchResults.querySelector(`[data-batch-bar="${entry.id}"]`);
+                        const secEl = els.batchResults.querySelector(`[data-batch-sec="${entry.id}"]`);
+                        if (barEl && secEl) updateBarAndText(barEl, secEl, period, nowSec, true);
+                    }
+
+                    const step = entry.type === 'hotp' ? (entry.counter || 0) : Math.floor(nowSec / period);
+                    if (!force && state.batchStepMap[entry.id] === step) continue;
+                    state.batchStepMap[entry.id] = step;
+
+                    const codeEl = els.batchResults.querySelector(`[data-batch-code="${entry.id}"]`);
+                    const copyBtns = els.batchResults.querySelectorAll(`[data-batch-copy="${entry.id}"]`);
+                    if (!codeEl) continue;
+
+                    try {
+                        const res = await CryptoEngine.generateCode({
+                            secret: entry.secret,
+                            type: entry.type,
+                            encoding: entry.encoding,
+                            algorithm: entry.algorithm,
+                            digits: entry.digits,
+                            period,
+                            counter: entry.counter,
+                            timestampMs: now
+                        });
+                        codeEl.textContent = formatDisplayCode(res.code);
+                        codeEl.classList.remove('text-rose-500', 'text-sm');
+                        copyBtns.forEach(b => { b.dataset.rawCode = res.code; });
+
+                        if (triggerAutoSave) {
+                            validToSave.push({
+                                label: entry.label,
+                                preferNewLabel: entry.hasCustomLabel,
+                                fingerprint: CryptoEngine.bytesToHex(res.bytes),
+                                secret: entry.secret,
+                                type: entry.type,
+                                encoding: entry.encoding,
+                                algorithm: entry.algorithm,
+                                digits: entry.digits,
+                                period,
+                                counter: entry.counter || 0,
+                                issuer: entry.issuer || '',
+                                account: entry.account || ''
+                            });
+                        }
+                    } catch (err) {
+                        codeEl.textContent = '格式无效';
+                        codeEl.classList.add('text-rose-500', 'text-sm');
+                        copyBtns.forEach(b => { b.dataset.rawCode = ''; });
+                    }
+                }
+
+                if (triggerAutoSave && validToSave.length > 0) {
+                    clearTimeout(state.batchAutoSaveTimer);
+                    state.batchAutoSaveTimer = setTimeout(() => {
+                        validToSave.forEach(item => StorageManager.upsertSecret(item));
+                        renderSavedListStructure();
+                    }, 500);
+                }
+            }
+
+            // =================================================================
+            // 8. 已保存密钥列表：仅数据/搜索/编辑态变化时重绘，定时刷新只改文本与宽度
+            // =================================================================
+
+            function getFilteredSavedList() {
+                const list = StorageManager.loadSecrets();
+                const q = state.searchQuery.trim().toLowerCase();
+                if (!q) return { all: list, filtered: list };
+                const filtered = list.filter(item => {
+                    const hay = `${item.label || ''} ${item.issuer || ''} ${item.account || ''} ${item.type || ''}`.toLowerCase();
+                    return hay.includes(q);
+                });
+                return { all: list, filtered };
+            }
+
+            function renderSavedListStructure() {
+                const { all, filtered } = getFilteredSavedList();
+                els.savedCountBadge.textContent = String(all.length);
+                els.btnClearSaved.classList.toggle('hidden', all.length === 0);
+                els.savedSearchWrapper.classList.toggle('hidden', all.length === 0);
+                state.savedStepMap = {};
+
+                if (all.length === 0) {
+                    els.savedList.innerHTML = '';
+                    els.savedEmpty.textContent = '暂无已保存的密钥。在上方输入有效密钥、扫描二维码或批量解析后，系统将自动保存在本地。';
+                    els.savedEmpty.classList.remove('hidden');
+                    return;
+                }
+
+                if (filtered.length === 0) {
+                    els.savedList.innerHTML = '';
+                    els.savedEmpty.textContent = `未找到匹配「${state.searchQuery}」的密钥`;
+                    els.savedEmpty.classList.remove('hidden');
+                    return;
+                }
+
+                els.savedEmpty.classList.add('hidden');
+
+                els.savedList.innerHTML = filtered.map(item => {
+                    const isHotp = item.type === 'hotp';
+                    const isEditing = state.editingId === item.id;
+                    const badge = item.type === 'steam' ? 'STEAM' : (item.type || 'TOTP').toUpperCase();
+                    const rawSecret = String(item.secret || '');
+                    const maskedSecret = rawSecret.length > 10
+                        ? `${rawSecret.slice(0, 6)}****${rawSecret.slice(-4)}`
+                        : (rawSecret.length > 4 ? `${rawSecret.slice(0, 4)}${'*'.repeat(rawSecret.length - 4)}` : rawSecret);
+
+                    return `
+                        <div data-saved-card="${escapeHtml(item.id)}" class="group relative rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 transition-colors overflow-hidden">
+                            <div class="px-2.5 py-1.5 space-y-0.5">
+                                <!-- 顶部：备注名（支持内联编辑）与操作按钮 -->
+                                <div class="flex items-center justify-between gap-1">
+                                    ${isEditing ? `
+                                        <div class="flex items-center gap-1 flex-1 min-w-0">
+                                            <input
+                                                type="text"
+                                                data-inline-input="${escapeHtml(item.id)}"
+                                                value="${escapeHtml(item.label)}"
+                                                class="flex-1 min-w-0 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-500 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                                            >
+                                            <button type="button" data-inline-save="${escapeHtml(item.id)}" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">保存</button>
+                                            <button type="button" data-inline-cancel="${escapeHtml(item.id)}" class="px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium shrink-0 transition-colors">取消</button>
+                                        </div>
+                                    ` : `
+                                        <div class="min-w-0 flex-1 flex items-center gap-1" title="${escapeHtml(item.label)} (${escapeHtml(maskedSecret)})">
+                                            <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate leading-tight">${escapeHtml(item.label)}</span>
+                                            <span class="text-[10px] font-bold px-1 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0 leading-none">${badge}</span>
+                                        </div>
+                                        <div class="flex items-center gap-0.5 shrink-0">
+                                            <button type="button" data-load-id="${escapeHtml(item.id)}" title="载入主视图" class="p-0.5 rounded text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                                </svg>
+                                            </button>
+                                            <button type="button" data-edit-id="${escapeHtml(item.id)}" title="编辑备注名" class="p-0.5 rounded text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                                </svg>
+                                            </button>
+                                            <button type="button" data-delete-id="${escapeHtml(item.id)}" title="删除" class="p-0.5 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    `}
+                                </div>
+
+                                <!-- 密钥预览（显示部分并用 * 掩码） -->
+                                <div class="text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate leading-tight">${escapeHtml(maskedSecret)}</div>
+
+                                <!-- 底部：验证码与一键复制（无倒计时） -->
+                                <div class="flex items-center justify-between gap-2 pt-0.5">
+                                    <button type="button" data-saved-copy="${escapeHtml(item.id)}" data-raw-code="" title="点击复制验证码" class="text-left focus:outline-none min-w-0">
+                                        <span data-saved-code="${escapeHtml(item.id)}" class="text-lg font-mono font-bold tracking-wider text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors leading-none">
+                                            ------
+                                        </span>
+                                    </button>
+
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        ${isHotp ? `
+                                            <button type="button" data-saved-hotp-next="${escapeHtml(item.id)}" title="计数器 +1" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-600 dark:text-slate-300 text-[11px] font-mono font-semibold transition-colors">
+                                                #${escapeHtml(String(item.counter || 0))} +1
+                                            </button>
+                                        ` : ''}
+                                        <button type="button" data-saved-copy="${escapeHtml(item.id)}" data-raw-code="" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors">
+                                            复制
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (state.editingId) {
+                    const inputEl = els.savedList.querySelector(`[data-inline-input="${state.editingId}"]`);
+                    if (inputEl) {
+                        inputEl.focus();
+                        inputEl.select();
+                    }
+                }
+
+                updateSavedListLive(true);
+            }
+
+            async function updateSavedListLive(force = false) {
+                const { filtered } = getFilteredSavedList();
+                if (filtered.length === 0) return;
+
+                const now = Date.now();
+                const nowSec = now / 1000;
+
+                for (const item of filtered) {
+                    const isHotp = item.type === 'hotp';
+                    const period = item.type === 'steam' ? 30 : Math.max(5, Number(item.period) || 30);
+
+                    const step = isHotp ? (item.counter || 0) : Math.floor(nowSec / period);
+                    if (!force && state.savedStepMap[item.id] === step) continue;
+                    state.savedStepMap[item.id] = step;
+
+                    const codeEl = els.savedList.querySelector(`[data-saved-code="${item.id}"]`);
+                    const copyBtns = els.savedList.querySelectorAll(`[data-saved-copy="${item.id}"]`);
+                    if (!codeEl) continue;
+
+                    try {
+                        const res = await CryptoEngine.generateCode({
+                            secret: item.secret,
+                            type: item.type || 'totp',
+                            encoding: item.encoding || 'auto',
+                            algorithm: item.algorithm || 'SHA-1',
+                            digits: item.digits || 6,
+                            period,
+                            counter: item.counter || 0,
+                            timestampMs: now
+                        });
+                        codeEl.textContent = formatDisplayCode(res.code);
+                        copyBtns.forEach(b => { b.dataset.rawCode = res.code; });
+                    } catch (_) {
+                        codeEl.textContent = '无效密钥';
+                        copyBtns.forEach(b => { b.dataset.rawCode = ''; });
+                    }
+                }
+            }
+
+            // =================================================================
+            // 9. 全局统一时钟（每 200ms 仅更新数值与样式，绝不破坏 DOM）
+            // =================================================================
+
+            function updateBarAndText(barEl, textEl, periodSec, nowSec, compact = false) {
+                const remaining = periodSec - (nowSec % periodSec);
+                const remainInt = Math.ceil(remaining);
+                const percent = Math.max(0, Math.min(100, (remaining / periodSec) * 100));
+
+                barEl.style.width = `${percent.toFixed(1)}%`;
+                textEl.textContent = compact ? `${remainInt}s` : `${remainInt} 秒`;
+
+                if (remainInt <= 5) {
+                    barEl.classList.remove('bg-indigo-600', 'dark:bg-indigo-500');
+                    barEl.classList.add('bg-rose-500');
+                    textEl.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+                    textEl.classList.add('text-rose-600', 'dark:text-rose-400');
+                } else {
+                    barEl.classList.remove('bg-rose-500');
+                    barEl.classList.add('bg-indigo-600', 'dark:bg-indigo-500');
+                    textEl.classList.remove('text-rose-600', 'dark:text-rose-400');
+                    textEl.classList.add('text-indigo-600', 'dark:text-indigo-400');
+                }
+            }
+
+            function tick() {
+                const nowSec = Date.now() / 1000;
+
+                if (state.mode === 'single') {
+                    if (state.type !== 'hotp') {
+                        const period = state.type === 'steam' ? 30 : Math.max(5, Number(state.period) || 30);
+                        updateBarAndText(els.countdownBar, els.countdownText, period, nowSec, false);
+                        if (state.secret) refreshSingleCode(false);
+                    }
+                } else {
+                    if (state.batchEntries.length > 0) {
+                        updateBarAndText(els.batchCountdownBar, els.batchCountdownText, 30, nowSec, false);
+                        updateBatchLive(false, false);
+                    }
+                }
+
+                updateSavedListLive(false);
+            }
+
+            // =================================================================
+            // 10. 二维码本地识别与导出（带第三方库降级检测）
+            // =================================================================
+
+            function decodeQRFromImageFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showToast('请选择有效的图片文件', 'error');
+                    return;
+                }
+
+                const applyDecodedText = (rawText) => {
+                    switchMode('single');
+                    els.secretInput.value = rawText;
+                    handleSingleInputChange(rawText, true, true);
+                    showToast('二维码识别成功，已自动保存', 'success');
+                };
+
+                // 优先使用本地 jsQR（若已放置），否则降级使用浏览器原生 BarcodeDetector
+                if (typeof window.jsQR === 'function') {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            const maxDim = 1200;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                const scale = maxDim / Math.max(w, h);
+                                w = Math.round(w * scale);
+                                h = Math.round(h * scale);
+                            }
+                            canvas.width = w;
+                            canvas.height = h;
+                            ctx.drawImage(img, 0, 0, w, h);
+
+                            const imageData = ctx.getImageData(0, 0, w, h);
+                            const result = window.jsQR(imageData.data, w, h, { inversionAttempts: 'attemptBoth' });
+
+                            if (result && result.data) {
+                                applyDecodedText(result.data);
+                            } else {
+                                showToast('未在图片中识别到有效的 2FA 二维码', 'error');
+                            }
+                        };
+                        img.onerror = () => showToast('图片加载失败', 'error');
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                if (typeof window.BarcodeDetector === 'function') {
+                    createImageBitmap(file)
+                        .then((bitmap) => {
+                            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                            return detector.detect(bitmap);
+                        })
+                        .then((codes) => {
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                applyDecodedText(codes[0].rawValue);
+                            } else {
+                                showToast('未在图片中识别到有效的 2FA 二维码', 'error');
+                            }
+                        })
+                        .catch(() => showToast('图片二维码识别失败，请直接粘贴文本密钥', 'error'));
+                    return;
+                }
+
+                showToast('当前浏览器不支持离线图片二维码识别，请使用 Chrome/Edge 或直接粘贴密钥/链接', 'error');
+            }
+
+            function openExportQRModal() {
+                if (!state.secret || !state.lastSecretBytes) {
+                    showToast('请先输入有效的 2FA 密钥', 'error');
+                    return;
+                }
+
+                const uri = CryptoEngine.buildOtpAuthURI({
+                    secretBytes: state.lastSecretBytes,
+                    type: state.type,
+                    issuer: state.issuer,
+                    account: state.account,
+                    algorithm: state.algorithm,
+                    digits: state.digits,
+                    period: state.period,
+                    counter: state.counter
+                });
+
+                els.qrUriOutput.value = uri;
+                els.qrCanvasContainer.innerHTML = '';
+
+                if (typeof window.QRCode === 'function') {
+                    new window.QRCode(els.qrCanvasContainer, {
+                        text: uri,
+                        width: 210,
+                        height: 210,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: window.QRCode.CorrectLevel.M
+                    });
+                } else {
+                    els.qrCanvasContainer.innerHTML = '<p class="text-xs text-rose-500 text-center px-4">二维码渲染组件未加载，您仍可复制下方的标准 otpauth:// 链接导入验证器。</p>';
+                }
+
+                showOverlay(els.modalQr, 'flex');
+            }
+
+            // =================================================================
+            // 11. URL Hash 直达解析
+            // =================================================================
+
+            function checkUrlHash() {
+                const hash = window.location.hash.slice(1).trim();
+                if (!hash) return;
+                try {
+                    const decoded = decodeURIComponent(hash);
+                    if (decoded) {
+                        switchMode('single');
+                        els.secretInput.value = decoded;
+                        handleSingleInputChange(decoded, false, true);
+                    }
+                } catch (_) {
+                    // 忽略非法编码 Hash
+                }
+            }
+
+            // =================================================================
+            // 12. 完整事件绑定（全部空值安全，无原生弹窗）
+            // =================================================================
+
+            // 主题切换
+            on(els.themeToggle, 'click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+            });
+
+            // 顶部单条 / 批量 Tab 切换
+            on(els.tabSingle, 'click', () => switchMode('single'));
+            on(els.tabBatch, 'click', () => switchMode('batch'));
+
+            // 2FA 类型切换
+            els.typePills.forEach(btn => {
+                on(btn, 'click', () => {
+                    state.type = btn.dataset.type;
+                    updateTypeUI();
+                    state.lastSingleStep = -1;
+                    refreshSingleCode(true, { autoSave: true });
+                });
+            });
+
+            // 演示密钥按钮
+            on(els.btnDemoTotp, 'click', () => {
+                state.suppressedAutoSaveFingerprint = null;
+                state.type = 'totp';
+                state.encoding = 'auto';
+                state.algorithm = 'SHA-1';
+                state.digits = 6;
+                state.period = 30;
+                state.issuer = 'Demo';
+                state.account = 'totp@2fa.local';
+                const demoKey = '7J64V3P3E77J3LKNUGSZ5QANTLRLTKVL';
+                els.secretInput.value = demoKey;
+                updateTypeUI();
+                handleSingleInputChange(demoKey, false, true);
+                showToast('已填入通用 TOTP 演示密钥并自动保存', 'info');
+            });
+
+            on(els.btnDemoSteam, 'click', () => {
+                state.suppressedAutoSaveFingerprint = null;
+                state.type = 'steam';
+                state.encoding = 'auto';
+                state.issuer = 'Steam';
+                state.account = 'DemoPlayer';
+                const demoSteamKey = 'cnOgv/KdpLoP6Nbh0GMkXkPXALQ=';
+                els.secretInput.value = demoSteamKey;
+                updateTypeUI();
+                handleSingleInputChange(demoSteamKey, false, true);
+                showToast('已填入 Steam Guard 演示密钥并自动保存', 'info');
+            });
+
+            // 主输入框、粘贴按钮、清空按钮
+            on(els.secretInput, 'input', (e) => {
+                handleSingleInputChange(e.target.value, true, false);
+            });
+
+            on(els.btnPasteInput, 'click', async () => {
+                try {
+                    if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                        const text = await navigator.clipboard.readText();
+                        if (text && text.trim()) {
+                            els.secretInput.value = text.trim();
+                            handleSingleInputChange(text.trim(), true, true);
+                            showToast('已粘贴并解析密钥', 'success');
+                            return;
+                        }
+                        showToast('剪贴板为空', 'info');
+                        return;
+                    }
+                } catch (_) {
+                    // iframe 中可能禁止 readText
+                }
+                els.secretInput.focus();
+                showToast('请直接使用 Ctrl+V / ⌘+V 粘贴密钥或二维码截图', 'info');
+            });
+
+            on(els.btnClearInput, 'click', () => {
+                state.suppressedAutoSaveFingerprint = null;
+                els.secretInput.value = '';
+                state.issuer = getCurrentDateStr();
+                state.account = '';
+                updateTypeUI();
+                handleSingleInputChange('', false, false);
+                els.secretInput.focus();
+            });
+
+            // 复制当前验证码 / 下一周期验证码
+            const copyCurrentCode = () => {
+                if (!state.currentCode) {
+                    showToast('请先输入有效的 2FA 密钥', 'error');
+                    return;
+                }
+                copyToClipboard(state.currentCode, `已复制验证码 ${state.currentCode}`);
+            };
+            on(els.codeDisplayBtn, 'click', copyCurrentCode);
+            on(els.btnCopyCode, 'click', copyCurrentCode);
+
+            on(els.nextCodeBtn, 'click', () => {
+                if (state.nextCode) {
+                    copyToClipboard(state.nextCode, `已复制下一周期验证码 ${state.nextCode}`);
+                }
+            });
+
+            // HOTP +1
+            on(els.btnHotpNext, 'click', () => {
+                state.counter = (Number(state.counter) || 0) + 1;
+                els.paramCounter.value = String(state.counter);
+                els.hotpCounterDisplay.textContent = String(state.counter);
+                refreshSingleCode(true, { autoSave: true });
+            });
+
+            // 高级参数变更
+
+            on(els.paramEncoding, 'change', (e) => {
+                state.encoding = e.target.value;
+                refreshSingleCode(true, { autoSave: true });
+            });
+            on(els.paramAlgorithm, 'change', (e) => {
+                state.algorithm = e.target.value;
+                updateTypeUI();
+                refreshSingleCode(true, { autoSave: true });
+            });
+            on(els.paramDigits, 'change', (e) => {
+                state.digits = parseInt(e.target.value, 10) || 6;
+                updateTypeUI();
+                refreshSingleCode(true, { autoSave: true });
+            });
+            on(els.paramPeriod, 'input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                if (val >= 5 && val <= 3600) {
+                    state.period = val;
+                    updateTypeUI();
+                    refreshSingleCode(true, { autoSave: true });
+                }
+            });
+            on(els.paramCounter, 'input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                if (!isNaN(val) && val >= 0) {
+                    state.counter = val;
+                    els.hotpCounterDisplay.textContent = String(val);
+                    refreshSingleCode(true, { autoSave: true });
+                }
+            });
+            on(els.paramIssuer, 'input', (e) => {
+                state.issuer = e.target.value.trim();
+                updateTypeUI();
+                scheduleSingleAutoSave(false);
+            });
+            on(els.paramAccount, 'input', (e) => {
+                state.account = e.target.value.trim();
+                updateTypeUI();
+                scheduleSingleAutoSave(false);
+            });
+
+            // 二维码上传、拖拽、Ctrl+V 粘贴识别
+            on(els.qrFileInput, 'change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (file) decodeQRFromImageFile(file);
+                e.target.value = '';
+            });
+
+            let dragDepth = 0;
+            window.addEventListener('dragenter', (e) => {
+                if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    dragDepth++;
+                    showOverlay(els.dropOverlay, 'flex');
+                }
+            });
+            window.addEventListener('dragover', (e) => {
+                if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                }
+            });
+            window.addEventListener('dragleave', () => {
+                dragDepth = Math.max(0, dragDepth - 1);
+                if (dragDepth === 0) hideOverlay(els.dropOverlay);
+            });
+            window.addEventListener('drop', (e) => {
+                dragDepth = 0;
+                hideOverlay(els.dropOverlay);
+                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    e.preventDefault();
+                    decodeQRFromImageFile(file);
+                }
+            });
+            window.addEventListener('blur', () => {
+                dragDepth = 0;
+                hideOverlay(els.dropOverlay);
+            });
+
+            window.addEventListener('paste', (e) => {
+                const cd = e.clipboardData;
+                if (!cd) return;
+
+                const target = e.target;
+                const isEditable = target && (
+                    target.tagName === 'TEXTAREA' ||
+                    (target.tagName === 'INPUT' && !['file', 'checkbox', 'radio', 'button', 'submit'].includes((target.type || '').toLowerCase())) ||
+                    target.isContentEditable
+                );
+
+                // 优先读取纯文本（兼容 Excel 等同时写入 text/plain + text/html + image/png 的软件）
+                const plainText = cd.getData ? cd.getData('text/plain') : '';
+                if (isEditable) {
+                    if (plainText !== '') {
+                        e.preventDefault();
+                        const normalizedText = plainText.replace(/\r\n/g, '\n');
+                        if (typeof target.selectionStart === 'number' && typeof target.selectionEnd === 'number') {
+                            const start = target.selectionStart;
+                            const end = target.selectionEnd;
+                            const val = target.value || '';
+                            target.value = val.slice(0, start) + normalizedText + val.slice(end);
+                            const cursor = start + normalizedText.length;
+                            target.setSelectionRange(cursor, cursor);
+                        } else {
+                            target.value = (target.value || '') + normalizedText;
+                        }
+                        target.dispatchEvent(new Event('input', { bubbles: true }));
+                        return;
+                    }
+                    // 输入框内即使剪贴板无纯文本（例如从微信/QQ截了一张二维码），也仅在非其它普通文本字段时尝试识图
+                    if (target !== els.secretInput && target !== els.batchInput) {
+                        return;
+                    }
+                } else if (plainText !== '') {
+                    // 非输入框焦点但剪贴板存在文本（例如从 Excel 复制内容），不误触发二维码图片识别
+                    return;
+                }
+
+                const items = cd.items;
+                if (!items) return;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type && items[i].type.startsWith('image/')) {
+                        const file = items[i].getAsFile();
+                        if (file) {
+                            e.preventDefault();
+                            decodeQRFromImageFile(file);
+                            break;
+                        }
+                    }
+                }
+            });
+
+            // 导出二维码弹窗控制
+            on(els.btnShowQr, 'click', openExportQRModal);
+            on(els.btnCloseQr, 'click', () => hideOverlay(els.modalQr));
+            on(els.modalQr, 'click', (e) => {
+                if (e.target === els.modalQr) hideOverlay(els.modalQr);
+            });
+            on(els.btnCopyUri, 'click', () => {
+                copyToClipboard(els.qrUriOutput.value, '已复制 otpauth:// 链接');
+            });
+
+            // Esc 键统一关闭弹窗与拖拽遮罩
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    dragDepth = 0;
+                    hideOverlay(els.dropOverlay);
+                    hideOverlay(els.modalQr);
+                    if (state.editingId) {
+                        state.editingId = null;
+                        renderSavedListStructure();
+                    }
+                }
+            });
+
+            // 批量模式交互
+            on(els.batchInput, 'input', () => parseBatchLines());
+            on(els.btnBatchDemo, 'click', () => {
+                els.batchInput.value = [
+                    'GitHub 主账号:7J64V3P3E77J3LKNUGSZ5QANTLRLTKVL',
+                    'Binance 交易所|JBSWY3DPEHPK3PXP',
+                    'Steam 令牌:cnOgv/KdpLoP6Nbh0GMkXkPXALQ=',
+                    'otpauth://totp/Cloudflare:admin@demo.io?secret=MZXW6YTBOI======&algorithm=SHA256&digits=8&period=30'
+                ].join('\n');
+                parseBatchLines();
+                showToast('已填入批量示例密钥并自动保存', 'info');
+            });
+            on(els.btnBatchClear, 'click', () => {
+                els.batchInput.value = '';
+                parseBatchLines();
+            });
+            on(els.batchResults, 'click', (e) => {
+                const copyBtn = e.target.closest('[data-batch-copy]');
+                if (copyBtn && copyBtn.dataset.rawCode) {
+                    copyToClipboard(copyBtn.dataset.rawCode, `已复制验证码 ${copyBtn.dataset.rawCode}`);
+                }
+            });
+
+            // 已保存列表搜索框
+            on(els.savedSearchInput, 'input', (e) => {
+                state.searchQuery = e.target.value || '';
+                renderSavedListStructure();
+            });
+
+            // 清空全部（二次点击确认态，3 秒自动恢复，不使用原生 confirm）
+            function resetClearConfirm() {
+                state.clearConfirmPending = false;
+                clearTimeout(state.clearConfirmTimer);
+                if (els.btnClearSaved) {
+                    els.btnClearSaved.textContent = '清空全部';
+                    els.btnClearSaved.className = 'hidden shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200/70 dark:border-rose-900/50 transition-all';
+                    if (StorageManager.loadSecrets().length > 0) {
+                        els.btnClearSaved.classList.remove('hidden');
+                    }
+                }
+            }
+
+            on(els.btnClearSaved, 'click', () => {
+                if (!state.clearConfirmPending) {
+                    state.clearConfirmPending = true;
+                    els.btnClearSaved.textContent = '确认清空？';
+                    els.btnClearSaved.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 border border-rose-600 shadow-sm transition-all';
+                    clearTimeout(state.clearConfirmTimer);
+                    state.clearConfirmTimer = setTimeout(resetClearConfirm, 3000);
+                    return;
+                }
+
+                StorageManager.clearAll();
+                if (state.lastFingerprint) {
+                    state.suppressedAutoSaveFingerprint = state.lastFingerprint;
+                    clearTimeout(state.singleAutoSaveTimer);
+                }
+                state.searchQuery = '';
+                if (els.savedSearchInput) els.savedSearchInput.value = '';
+                state.editingId = null;
+                resetClearConfirm();
+                renderSavedListStructure();
+                showToast('已清空所有本地保存的密钥', 'info');
+            });
+
+            // 已保存列表事件委托（复制 / 载入 / 内联编辑 / HOTP+1 / 删除）
+            on(els.savedList, 'click', (e) => {
+                // 1. 内联编辑保存
+                const inlineSaveBtn = e.target.closest('[data-inline-save]');
+                if (inlineSaveBtn) {
+                    const id = inlineSaveBtn.dataset.inlineSave;
+                    const inputEl = els.savedList.querySelector(`[data-inline-input="${id}"]`);
+                    const nextLabel = (inputEl ? inputEl.value : '').trim() || '未命名密钥';
+                    StorageManager.updateLabel(id, nextLabel);
+                    state.editingId = null;
+                    renderSavedListStructure();
+                    showToast(`备注已更新为「${nextLabel}」`, 'success');
+                    return;
+                }
+
+                // 2. 内联编辑取消
+                const inlineCancelBtn = e.target.closest('[data-inline-cancel]');
+                if (inlineCancelBtn) {
+                    state.editingId = null;
+                    renderSavedListStructure();
+                    return;
+                }
+
+                // 3. 进入内联编辑态
+                const editBtn = e.target.closest('[data-edit-id]');
+                if (editBtn) {
+                    state.editingId = editBtn.dataset.editId;
+                    renderSavedListStructure();
+                    return;
+                }
+
+                // 4. 删除单条密钥（防误重存）
+                const delBtn = e.target.closest('[data-delete-id]');
+                if (delBtn) {
+                    const { removed } = StorageManager.removeSecret(delBtn.dataset.deleteId);
+                    if (removed && state.lastFingerprint) {
+                        const removedNorm = (removed.secret || '').replace(/[\s\-]/g, '').toUpperCase();
+                        const currentNorm = (state.secret || '').replace(/[\s\-]/g, '').toUpperCase();
+                        if ((removed.fingerprint && removed.fingerprint === state.lastFingerprint) || removedNorm === currentNorm) {
+                            state.suppressedAutoSaveFingerprint = state.lastFingerprint;
+                            clearTimeout(state.singleAutoSaveTimer);
+                        }
+                    }
+                    if (state.editingId === delBtn.dataset.deleteId) state.editingId = null;
+                    renderSavedListStructure();
+                    showToast('已从本地删除该密钥', 'info');
+                    return;
+                }
+
+                // 5. 复制卡片动态验证码
+                const copyBtn = e.target.closest('[data-saved-copy]');
+                if (copyBtn) {
+                    const code = copyBtn.dataset.rawCode;
+                    if (code) {
+                        copyToClipboard(code, `已复制验证码 ${code}`);
+                    }
+                    return;
+                }
+
+                // 6. HOTP 卡片直接 +1
+                const hotpBtn = e.target.closest('[data-saved-hotp-next]');
+                if (hotpBtn) {
+                    const id = hotpBtn.dataset.savedHotpNext;
+                    const list = StorageManager.loadSecrets();
+                    const item = list.find(x => x.id === id);
+                    if (item) {
+                        const nextCounter = (Number(item.counter) || 0) + 1;
+                        StorageManager.updateCounter(id, nextCounter);
+                        if (item.fingerprint && item.fingerprint === state.lastFingerprint) {
+                            state.counter = nextCounter;
+                            els.paramCounter.value = String(nextCounter);
+                            els.hotpCounterDisplay.textContent = String(nextCounter);
+                            refreshSingleCode(true);
+                        }
+                        renderSavedListStructure();
+                    }
+                    return;
+                }
+
+                // 7. 载入主视图
+                const loadBtn = e.target.closest('[data-load-id]');
+                if (loadBtn) {
+                    const list = StorageManager.loadSecrets();
+                    const item = list.find(x => x.id === loadBtn.dataset.loadId);
+                    if (item) {
+                        switchMode('single');
+                        state.suppressedAutoSaveFingerprint = null;
+                        state.type = item.type || 'totp';
+                        state.secret = item.secret;
+                        state.encoding = item.encoding || 'auto';
+                        state.algorithm = item.algorithm || 'SHA-1';
+                        state.digits = item.digits || 6;
+                        state.period = item.period || 30;
+                        state.counter = item.counter || 0;
+                        state.issuer = item.issuer || getCurrentDateStr();
+                        state.account = item.account || '';
+
+                        els.secretInput.value = item.secret;
+                        els.btnClearInput.classList.remove('hidden');
+                        updateTypeUI();
+                        refreshSingleCode(true);
+                        showToast(`已载入「${item.label}」到主视图`, 'info');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                }
+            });
+
+            // 内联编辑输入框键盘支持（Enter 保存、Esc 取消）
+            on(els.savedList, 'keydown', (e) => {
+                const inputEl = e.target.closest('[data-inline-input]');
+                if (!inputEl) return;
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const id = inputEl.dataset.inlineInput;
+                    const nextLabel = inputEl.value.trim() || '未命名密钥';
+                    StorageManager.updateLabel(id, nextLabel);
+                    state.editingId = null;
+                    renderSavedListStructure();
+                    showToast(`备注已更新为「${nextLabel}」`, 'success');
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    state.editingId = null;
+                    renderSavedListStructure();
+                }
+            });
+
+            // URL Hash 变化监听
+            window.addEventListener('hashchange', checkUrlHash);
+
+            // 启动初始化
+            initTheme();
+            updateTypeUI();
+            renderSavedListStructure();
+            checkUrlHash();
+            tick();
+            setInterval(tick, 200);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
+    </script>
+</body>
+</html>
